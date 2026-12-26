@@ -2690,12 +2690,40 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     com "hoje" fixo; mutação voltando ao `if (temWo(m))`. Corrigir junto o comentário
     da `partidaEmAberto`, que hoje chama o `emRisco` de "outra pergunta".
   - **`val`** da barra do `saudeDaRodada`: não conta a anulada — trava abaixo de
-    100% com W.O. justificado no Sistema A. **Decisão do Juliano pendente:** a
-    anulada sai do total ou conta como resolvida?
+    100% com W.O. justificado no Sistema A. ✅ **Decidido em 26/12/2026: a anulada
+    conta como resolvida.** Consertado junto com o `emRisco` (`saudeDasPartidas`).
   - **`pctValidado`**: conta só `validated` — mas é **código morto** (ver 1.3t), então
     hoje não aparece em tela. Resolver junto com o 1.3t (remover ou ligar).
   - **Lacuna:** ninguém comparou o portão do front (`naoResolvidos`/
     `allCurrentValidated`) com a guarda do motor no `PROCESSAR_RODADA`/`AVANCAR_RODADA`.
+- **1.3ab — ⛔ O "❌ REJEITAR" DO PLACAR MATA A PARTIDA PARA SEMPRE, E OS DOIS
+  REGULAMENTOS NÃO PREVEEM ISSO.** Achado na revisão do `6dbec34` (26/12/2026):
+  Guardião de Regulamento + Experiência Admin, pela leitura do código; **medido no
+  banco no mesmo dia: ZERO partidas rejeitadas por placar** (as 7 `rejeitado` são
+  todas W.O. justificado do BH) — defeito latente, ainda não atingiu atleta.
+  - `VALIDATE_RESULT approved:false` (`admin-action` ~1749) grava `rejeitado: true`;
+    o atleta é recusado ao reenviar (`athlete-action` ~495, "Esta partida já foi
+    encerrada"); o `PROCESSAR_RODADA` filtra `rejeitado = false`; o `DESFAZER_WO`
+    só reabre o `justificado`. **Nada reabre o placar rejeitado.**
+  - **Pior, por leitura (não executado):** `ADMIN_IMPUTAR_RESULTADO` numa partida
+    já rejeitada grava `validado: true` sem limpar `rejeitado` — o resultado nunca
+    entra no ranking, e ninguém é avisado.
+  - **Um toque, sem confirmação**, e aparece até com os dois placares IDÊNTICOS. A
+    ajuda da tela diz "se estiver errado, Rejeitar (com o motivo)", o que sugere
+    que os atletas vão reenviar.
+  - **O regulamento:** v03-13 `:211` e `:231` e vB-01 Cap. 08 dizem que na
+    divergência **o administrador decide** / registra o resultado. Nenhum prevê
+    anular partida jogada por placar errado.
+  - **Decisão do Juliano pendente:** (a) "Rejeitar" devolve a partida aos atletas
+    (limpa envios, `rejeitado` volta a false, prazo novo); ou (b) "Rejeitar" sai
+    da tela e a divergência se resolve só pelo "Imputar resultado". As duas mexem
+    no motor: rito completo. A barra da rodada (`saudeDasPartidas`) acompanha
+    sozinha, porque pergunta à `partidaEmAberto`.
+  - Junto, do mesmo parecer (Experiência Admin): com `pct === 100` e ainda há
+    rodada **a processar**, o cartão diz "✅ Nenhum ponto de atenção" — trocar por
+    "100% resolvidas — falta processar a rodada" (`calculoPendente` já existe).
+  - Lacuna menor (Regulamento): o `pct` e a rodada vazia (`total = 0`) ficaram
+    fora do recorte executado da `saudeDasPartidas`.
 - **1.3s — 📐 LIMITE CONHECIDO DAS ASSERÇÕES DE FONTE: elas prendem a linha que
   CALCULA, não a que CONSOME.** Apontado pelo Supervisor de Confiabilidade em
   20/11/2026, na onda das telas, com medição.

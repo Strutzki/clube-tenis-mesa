@@ -4543,7 +4543,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       // As oito que o Guardião de Confiabilidade sabotou e viu passar VERDES.
       ['const { val, emRisco } = saudeDasPartidas(ps, m => {',
        'a barra de progresso da rodada conta o W.O. como resolvido — senão a rodada com W.O. nunca chega a 100%'],
-      ['partidas resolvidas (validadas, W.O. ou anuladas)',
+      ['partidas resolvidas (validadas, W.O. ou anuladas/rejeitadas)',
        'e o RÓTULO dela diz "resolvidas", não "validadas" — dizia "5 de 5 validadas" com quatro validadas e um W.O.'],
       ['const resolvidas = doR.filter(m => m.validated || temWo(m)).length;',
        'o lembrete de calendário conta o W.O. como resolvido'],

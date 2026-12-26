@@ -10346,10 +10346,12 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
                    Dizia "validadas", e com o W.O. do bh2 a barra afirmava "5 de 5
                    partidas validadas" com QUATRO validadas e uma decidida por W.O.,
                    que o motor nunca valida. (Guardião de Regulamento, 20/11/2026.)
-                   E desde 26/12/2026 a ANULADA também conta (decisão do Juliano; W.O.
-                   justificado do Sistema A e placar rejeitado pelo organizador — o
-                   motor não reabre nenhuma das duas), então o rótulo diz isso. */}
-              {h.val} de {h.total} partidas resolvidas (validadas, W.O. ou anuladas)
+                   E desde 26/12/2026 a ANULADA também conta (decisão do Juliano): W.O.
+                   justificado do Sistema A (que o "Desfazer W.O." ainda reabre) e placar
+                   que o organizador tocou "Rejeitar" (que NADA reabre — ROADMAP 1.3ab).
+                   "rejeitadas" porque é a palavra do botão e do selo que o organizador
+                   vê; "anuladas" sozinha ele não ligaria ao que fez (Experiência Admin). */}
+              {h.val} de {h.total} partidas resolvidas (validadas, W.O. ou anuladas/rejeitadas)
             </div>
             {h.emRisco > 0 && (
               <div style={{fontSize:12,color:"#c25a45",marginTop:6}}>

@@ -5,6 +5,42 @@ Formato: **data — o quê** (versão do edge/regulamento, notas).
 
 ---
 
+### 2026-12-25 — A aba Etapa vazia passa a dizer que está vazia
+
+**App só** (`3ccb8af` + `5a87b69`). **Nenhuma Edge Function muda.** **Nenhuma migração.**
+Pacote: `index-D3HyBnsY.js` → **`index-TohX92k_.js`** (medido com `curl -sL`).
+
+**O sintoma**, horas depois de subir o `100121a`: *"a aba etapa ficou sem nenhuma
+informação"*. **Medido no banco:** bh2 com 20 partidas e **0 pendentes** pela regra
+nova (eram 3 pela antiga — todas W.O. já decididos); bh com 34 e 0. Com o W.O. fora
+da lista, nenhuma seção renderizava, e a `AdminEtapa` **não tinha texto para lista
+vazia**: tela em branco, indistinguível de "não carregou". Nenhum dado afetado.
+
+**O conserto:** a regra da lista subiu para `pendenteNaEtapa(m)`, lida pela lista
+**e** pelo teste de vazio (derivar, não enumerar). Sem pendente, a aba diz *"Nenhuma
+partida a jogar ou a validar…"*, quantas partidas aguardam processamento (pela
+`faltaCalcular`, a mesma do Início) e aponta a aba Hist. Texto revisado pelo agente
+de Experiência do Admin (o botão de processar só *aparece quando a rodada estiver
+pronta*; o menu diz "Hist.", não "Histórico").
+
+**Bateria:** 18 seções, **2312 asserções, 0 falhas** (+16); build OK. Uma asserção
+antiga prendia a regra **escrita por extenso** e ficou vermelha com o conserto certo —
+trocada pelo ponto de chamada; a exclusão do W.O. passou a ser **executada** nos 4
+tipos. **Mutação:** 3 sabotagens, 3 vermelhas (5, 1 e 2 falhas).
+**Vereditos:** `guardiao-confiabilidade` GO (3ccb8af, reconfirmado em 5a87b69) →
+`supervisor-confiabilidade` **APROVADO**; `experiencia-admin` GO-com-condições → 3
+ajustes de texto → GO em 5a87b69 → `supervisor-admin` **APROVADO**.
+**Smoke:** pacote trocado; aba Etapa do **BH** mostra o aviso, console **0 erros**.
+A do **bh2** (onde deve aparecer "5 partidas … aguardam processamento") **não foi
+vista ao vivo** — fica para o Juliano.
+**Dívida registrada:** a regra "pendente" segue enumerada à mão em outros 7 pontos
+(lembrete coletivo, Pend., painel, visão por rodada, `waiting`/`incomplete`) — todos
+corretos hoje. E se todas as partidas lançadas forem rejeitadas, "todas já têm
+resultado" fica impreciso (raro).
+**Rollback:** `git revert --no-edit 5a87b69 3ccb8af && git push origin main`.
+
+---
+
 ### 2026-11-21 (b) — O jogo decidido por W.O. para de parecer jogo a disputar
 
 > ⚠️ **PUBLICADO SÓ EM 25/12/2026**, commit `100121a` — **34 dias depois** da

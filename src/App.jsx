@@ -1799,6 +1799,20 @@ function faltaCalcular(m) {
   return (m.validated || temWo(m)) && !m.calculado && !m.rejeitado;
 }
 
+// "Esta partida ainda está EM JOGO na aba Etapa/Rodada do organizador" — a regra
+// que decide o que a aba lista E se ela está vazia. As duas leituras chamam ESTA
+// função, pela mesma lição da `faltaCalcular`: derivar, não enumerar.
+// Nasceu em 25/12/2026, horas depois de subir o `!temWo(m)` nesta lista: com o
+// W.O. fora, a Rodada 3 do bh2 deixou de aparecer — certo — e as 20 partidas do
+// bh2 ficaram TODAS decididas. A aba não tinha o que listar e renderizava NADA:
+// nem título, nem aviso. O Juliano leu "a aba etapa ficou sem nenhuma
+// informação", que é indistinguível de "não carregou". Tela vazia sem dizer por
+// que está vazia é a mesma família do "✓ Meses salvos" que não salvou: a tela
+// deixa o organizador concluir errado.
+function pendenteNaEtapa(m) {
+  return !m.validated && !m.rejeitado && !temWo(m);
+}
+
 // O rótulo curto do W.O., para o lugar onde o prazo apareceria. Dizer "W.O." é
 // o que torna a correção VISÍVEL: esconder o aviso de atraso e não pôr nada no
 // lugar deixaria o cartão mudo sobre por que aquele jogo não tem placar.
@@ -11417,9 +11431,27 @@ function AdminEtapa({ state, dispatch }) {
   const ranking = [...state.athletes].filter(a=>estaNoRanking(a, state.matches)).sort(cmpRanking(state.matches));
   const posicaoDe = (athleteId) => { const idx = ranking.findIndex(a => a.id === athleteId); return idx === -1 ? null : idx + 1; };
 
+  // A MESMA condição que faz cada seção abaixo renderizar (partida da chave,
+  // `pendenteNaEtapa`) — se nenhuma renderiza, a aba diz isso em vez de ficar
+  // em branco. Ver o comentário da `pendenteNaEtapa`.
+  const algumaPendente = state.keys.some(k => state.matches.some(m => m.keyId === k.id && pendenteNaEtapa(m)));
+  const aguardandoProcessar = state.matches.filter(faltaCalcular).length;
+
   return (
     <div>
       {cartaAberta && <CartaModal athlete={cartaAberta.athlete} posicao={cartaAberta.posicao} onClose={()=>setCartaAberta(null)}/>}
+      {!algumaPendente && (
+        <Card>
+          <div style={{fontSize:13,color:T.offwhite,textAlign:"center",padding:"16px 8px 6px",lineHeight:1.5}}>
+            Nenhuma partida pendente: todas as partidas lançadas estão decididas.
+          </div>
+          <div style={{fontSize:12,color:"#7d9188",textAlign:"center",padding:"0 8px 14px",lineHeight:1.5}}>
+            {aguardandoProcessar > 0
+              ? `${aguardandoProcessar} ${aguardandoProcessar === 1 ? "partida decidida aguarda" : "partidas decididas aguardam"} processamento — o botão "Processar rodada" fica no Início. Os resultados estão no Histórico.`
+              : "Os resultados estão no Histórico."}
+          </div>
+        </Card>
+      )}
       {state.keys.map(k => {
         // A numeração de rodada cresce a cada mês — descobrimos dinamicamente
         // quais rodadas desse par mensal ainda têm partida em aberto, em vez
@@ -11437,7 +11469,7 @@ function AdminEtapa({ state, dispatch }) {
               // Quando a rodada inteira está resolvida a seção some, que é o
               // comportamento que ela já tinha para rodada 100% validada.
               const partidas = state.matches.filter(m =>
-                m.keyId === k.id && m.round === rodNum && !m.validated && !m.rejeitado && !temWo(m)
+                m.keyId === k.id && m.round === rodNum && pendenteNaEtapa(m)
               );
               if (partidas.length === 0) return null;
               const prazo = partidas[0]?.deadline

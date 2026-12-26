@@ -4858,7 +4858,11 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // OS CINCO PONTOS DE CONSUMO, UM POR UM — a lição do contador que tolerava
     // perder onze. Cada um ancorado na sua vizinhança e exigindo a FORMA, não só
     // o nome: `if (false && temWo(m))` menciona a regra e não pergunta nada.
-    ok(fonteSemComentario.includes("m.keyId === k.id && m.round === rodNum && !m.validated && !m.rejeitado && !temWo(m)"),
+    // 25/12/2026: a regra desta lista subiu para a `pendenteNaEtapa`, porque o
+    // aviso de aba vazia tem de ler a MESMA regra. A exclusão do W.O. agora é
+    // EXECUTADA, nos quatro tipos, no bloco "A ABA ETAPA VAZIA" no fim deste
+    // arquivo; aqui fica só o ponto de chamada.
+    ok(fonteSemComentario.includes("m.keyId === k.id && m.round === rodNum && pendenteNaEtapa(m)"),
       "1/5 — a lista \"Rodada N — Partida: até <prazo>\" do admin exclui o W.O.: era ESTA a tela em que o Juliano viu o jogo decidido anunciado com prazo");
     // ⚠️ ESTA JANELA É DELIMITADA PELA PRÓXIMA DECLARAÇÃO DE TOPO, não por
     // contagem de caracteres — a regra do CLAUDE.md, aprendida em 27/09/2026
@@ -5475,6 +5479,65 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     ok(abertura > 0 && i - abertura < 220,
       "e ele está DENTRO do gate `SISTEMA_ATIVO === \"B\"` — circuito de rating não o vê, porque o regulamento dele não prevê o caso");
   }
+}
+
+// ── A ABA ETAPA VAZIA PRECISA DIZER QUE ESTÁ VAZIA (25/12/2026) ─────────────
+// Horas depois de subir o `!temWo(m)` na lista da aba Etapa (`100121a`), o
+// Juliano escreveu: "a aba etapa ficou sem nenhuma informação". Medido no banco:
+// as 20 partidas do bh2 estavam TODAS decididas (placar validado ou W.O.), então
+// nenhuma seção renderizava — e a função não tinha texto para esse caso. Tela em
+// branco é indistinguível de "não carregou".
+// Duas partes, e a diferença entre elas importa:
+//  (a) a regra `pendenteNaEtapa` é EXECUTADA (pura, fecha só sobre `temWo`,
+//      ancorada em declaração de topo — as 4 condições do CLAUDE.md);
+//  (b) o USO dela na `AdminEtapa` é checado por TEXTO. Regex não prova
+//      comportamento — só que a lista e o aviso de vazio leem a MESMA regra, que
+//      é o que impede os dois de divergirem (derivar, não enumerar).
+{
+  const iTem = fonteSemComentario.indexOf("function temWo(m) {");
+  const iPend = fonteSemComentario.indexOf("function pendenteNaEtapa(m) {");
+  ok(iTem > 0 && iPend > iTem, "a `temWo` e a `pendenteNaEtapa` foram localizadas, nessa ordem");
+  const recorte = fonteSemComentario.slice(iTem, fonteSemComentario.indexOf("\n}", iTem) + 2) + "\n" +
+                  fonteSemComentario.slice(iPend, fonteSemComentario.indexOf("\n}", iPend) + 2) +
+                  "\nreturn pendenteNaEtapa;";
+  const pendenteNaEtapa = new Function(recorte)();
+
+  ok(pendenteNaEtapa({}) === true, "RODANDO a `pendenteNaEtapa`: partida sem placar e sem W.O. está pendente");
+  ok(pendenteNaEtapa({ p1Submitted: true }) === true, "e a que só um atleta lançou também — falta validar");
+  ok(pendenteNaEtapa({ validated: true }) === false, "placar validado NÃO está pendente");
+  ok(pendenteNaEtapa({ rejeitado: true }) === false, "partida anulada não está pendente");
+  for (const t of ["culposo", "a_favor", "justificado", "duplo_culposo"]) {
+    ok(pendenteNaEtapa({ woTipo: t }) === false, `W.O. ${t} NÃO está pendente — é o caso Bellini x Renatão / Pedro x João`);
+  }
+
+  // O cenário MEDIDO no bh2 em 25/12: 15 validadas + 2 justificado/duplo + 3
+  // outros W.O. — nenhuma pendente. É exatamente o estado que deixava a aba em
+  // branco; a asserção prova que a regra diz "vazia" para ele.
+  const bh2 = [
+    ...Array.from({ length: 15 }, () => ({ validated: true })),
+    { woTipo: "justificado" }, { woTipo: "duplo_culposo" },
+    { woTipo: "culposo" }, { woTipo: "a_favor" }, { woTipo: "culposo" },
+  ];
+  igual(bh2.filter(pendenteNaEtapa).length, 0, "no estado medido do bh2 a regra dá ZERO pendentes — a aba TEM de mostrar o aviso");
+
+  // (b) — texto. Janela ancorada em fronteira sintática: da declaração da
+  // `AdminEtapa` até a próxima declaração de topo.
+  const iEt = fonteSemComentario.indexOf("function AdminEtapa(");
+  const fimEt = fonteSemComentario.indexOf("\nfunction ", iEt + 10);
+  ok(iEt > 0 && fimEt > iEt, "a `AdminEtapa` foi localizada");
+  const etapa = fonteSemComentario.slice(iEt, fimEt);
+  const usos = (etapa.match(/pendenteNaEtapa\(m\)/g) || []).length;
+  igual(usos, 2, "a `AdminEtapa` lê a `pendenteNaEtapa` nos DOIS lugares — a lista e o teste de vazio — e em nenhum outro");
+  ok(!/!m\.validated && !m\.rejeitado/.test(etapa),
+    "e não sobrou cópia enumerada da regra dentro da `AdminEtapa` (era a forma antiga da lista)");
+  const iAviso = etapa.indexOf("Nenhuma partida pendente");
+  const iGuarda = etapa.indexOf("{!algumaPendente && (");
+  ok(iGuarda > 0 && iAviso > iGuarda && iAviso - iGuarda < 400,
+    "o aviso \"Nenhuma partida pendente\" existe e é guardado por `!algumaPendente`");
+  ok(/const algumaPendente = state\.keys\.some\(k => state\.matches\.some\(m => m\.keyId === k\.id && pendenteNaEtapa\(m\)\)\)/.test(etapa),
+    "e `algumaPendente` é a MESMA condição que faz cada seção renderizar (partida da chave + `pendenteNaEtapa`)");
+  ok(/state\.matches\.filter\(faltaCalcular\)/.test(etapa),
+    "a contagem de \"aguarda processamento\" usa a `faltaCalcular` — a mesma do painel, não uma terceira cópia");
 }
 
 process.exit(placar("O segundo circuito"));

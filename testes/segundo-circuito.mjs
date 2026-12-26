@@ -4514,8 +4514,17 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
        'a lista "em aberto" DO ATLETA exclui o W.O. — era ela que oferecia a ele enviar placar num jogo encerrado'],
       ['if (temWo(m)) return null;',
        'a faixa vermelha de urgência do atleta não aparece em partida com W.O.'],
-      ['!m.validated && !m.rejeitado && temWo(m) && (',
-       'o cartão da rodada tem um ramo PRÓPRIO para o W.O. — é ele que entra onde o "Vencido há 5d" entrava'],
+      // ⚠️ ESTA ASSERÇÃO MUDOU EM 21/11/2026, E É CONSERTO, NÃO ACOMODAÇÃO.
+      // Ela exigia `!m.validated && !m.rejeitado && temWo(m) && (`. O
+      // `!m.validated` SAIU do código porque o Supervisor de Confiabilidade
+      // mediu que o estado `validado` + `wo_tipo` é alcançável (o `APLICAR_WO`
+      // só trava em `calculado` — `admin-action:2340`), e naquele estado o cartão
+      // mostrava "✓ Validado" e ESCONDIA o W.O. — ao contrário da precedência que
+      // o motor aplica no `PROCESSAR_RODADA`. Prender a guarda antiga aqui
+      // entrincheiraria o defeito: o conserto certo ficaria vermelho. É a mesma
+      // lição da asserção que prendia a concatenação, em 20/11.
+      ['!m.rejeitado && temWo(m) && (',
+       'o cartão da rodada tem um ramo PRÓPRIO para o W.O., e ele NÃO cede ao placar — é ele que entra onde o "Vencido há 5d" entrava'],
       ['!m.validated && !m.rejeitado && !temWo(m) && (() => {',
        'e o ramo do prazo passou a excluir o W.O. — o defeito que o Juliano viu em 20/11/2026'],
 
@@ -4722,6 +4731,315 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       "o lembrete de prazo por WhatsApp pergunta pelo W.O. — senão manda \"sua partida vence em 2 dias\" sobre um jogo decidido");
     ok(janela("const emRisco = ps.filter(m => {", 240).includes(GUARDA),
       "e a conta de \"partidas em risco\" também — era uma das fontes do aviso de prazo vencido em jogo já resolvido");
+
+    // ════════════════════════════════════════════════════════════════════════
+    // A SEGUNDA PERGUNTA — "esta partida tem RESULTADO?"
+    // ════════════════════════════════════════════════════════════════════════
+    // ⛔ ESTE BLOCO EXISTE PORQUE A VARREDURA ACIMA NÃO BASTOU, e a lição é a mais
+    // caras desta onda toda. Em 20/11/2026 eu varri catorze pontos da pergunta
+    // "esta partida está ATRASADA / PENDENTE?", publiquei, e tratei o assunto
+    // como fechado. No dia seguinte o Juliano olhou a tela e disse: *"o jogo
+    // ainda aparece na tela como se fosse um jogo que ainda devesse acontecer"*.
+    // Ele estava certo. Havia uma SEGUNDA pergunta, escrita em OUTROS lugares,
+    // com exatamente a mesma metade faltando: `m.validated` sozinho, querendo
+    // dizer "tem resultado" — e no Sistema B o W.O. nunca grava `validado`.
+    // Cinco lugares, medidos na produção com a partida `m_1793527652296_rp78`
+    // (Fabio × Molina, `validado=false` · `calculado=true` · `wo_tipo=culposo`):
+    //   1. `AdminEtapa` — o título "Rodada 1 — Partida: até 15/11" com o jogo
+    //      dentro. ERA ESTA A TELA DELE.
+    //   2. `MatchCard` — "vs" no lugar do placar, e nenhum vencedor.
+    //   3. `TabelaView` — etiqueta "Em aberto", em terracota, a cor de ativo.
+    //   4. `AthleteGames` — a partida não aparecia NEM em aberto NEM em
+    //      disputados: o Fabio ganhou 2 pontos e não tinha onde ver.
+    //   5. `AdminHistorico` — ausente da lista E dos três contadores do topo.
+    // ⚠️ A REGRA QUE SAI DAQUI, e é ela que esta casa precisa guardar: consertar
+    // catorze pontos de UMA pergunta não conserta a OUTRA pergunta. O que fecha é
+    // varrer a FORMA (`m.validated` sozinho), não a lista de telas — e foi assim
+    // que estes cinco foram achados, não olhando tela por tela.
+    {
+      const iTem = fonteSemComentario.indexOf("function temWo(m) {");
+      const fimTem = fonteSemComentario.indexOf("\n}", iTem) + 2;
+      const iRes = fonteSemComentario.indexOf("function temResultado(m) {");
+      const iVen = fonteSemComentario.indexOf("function vencedorPorWo(m) {");
+      ok(iTem > 0 && iRes > iTem && iVen > iRes,
+        "a `temWo`, a `temResultado` e o `vencedorPorWo` foram localizados, nessa ordem");
+      const fimRes = fonteSemComentario.indexOf("\n}", iRes) + 2;
+      const fimVen = fonteSemComentario.indexOf("\n}", iVen) + 2;
+      // As três no MESMO recorte porque as duas novas FECHAM sobre a `temWo` —
+      // é a condição (2) da técnica do CLAUDE.md, a mesma do par de tradutores.
+      const recorte = fonteSemComentario.slice(iTem, fimTem) + "\n" +
+                      fonteSemComentario.slice(iRes, fimRes) + "\n" +
+                      fonteSemComentario.slice(iVen, fimVen) +
+                      "\nreturn { temResultado, vencedorPorWo };";
+      const { temResultado, vencedorPorWo } = new Function(recorte)();
+
+      ok(temResultado({ validated: true }) === true,
+        "RODANDO a `temResultado`: o placar validado tem resultado");
+      ok(temResultado({ woTipo: "culposo" }) === true,
+        "e o W.O. culposo TAMBÉM tem resultado — era este o `false` que fazia o jogo decidido parecer jogo a disputar");
+      ok(temResultado({ woTipo: "a_favor" }) === true, "e o a_favor");
+      ok(temResultado({ woTipo: "justificado" }) === true, "e o justificado");
+      ok(temResultado({ woTipo: "duplo_culposo" }) === true,
+        "e o duplo também tem resultado — ninguém venceu, mas o jogo não vai mais acontecer");
+      ok(temResultado({}) === false,
+        "e a partida sem placar e sem W.O. NÃO tem resultado — se isto virar true, todo jogo futuro aparece como disputado");
+      ok(temResultado({ validated: false, woTipo: null }) === false, "nem com os campos explicitamente vazios");
+      // ⚠️ `!!m.validated` e não `m.validated`: sem a coerção a função devolve
+      // `undefined` em vez de `false`, e `undefined` passa em `if` mas falha em
+      // qualquer asserção de igualdade — o tipo de divergência que faz o teste
+      // discordar da tela.
+      ok(temResultado({ validated: undefined }) === false,
+        "e devolve FALSE booleano, não undefined — a conta é lida por igualdade em mais de um lugar");
+
+      igual(vencedorPorWo({ woTipo: "culposo", woBeneficiarioId: "fabio" }), "fabio",
+        "RODANDO o `vencedorPorWo`: o beneficiário do culposo é o vencedor — é ele que recebe os 2 pontos do Cap. 07");
+      igual(vencedorPorWo({ woTipo: "justificado", woBeneficiarioId: "fabio" }), "fabio",
+        "e no justificado também (1/2, Cap. 07)");
+      igual(vencedorPorWo({ woTipo: "duplo_culposo", woBeneficiarioId: null }), null,
+        "⛔ e o DUPLO não tem vencedor — os dois ids são nulos de propósito (Cap. 07: ambos 0). Devolver alguém aqui coroa quem faltou");
+      igual(vencedorPorWo({ woTipo: null, woBeneficiarioId: "fabio" }), null,
+        "⛔ e partida SEM W.O. não tem vencedor por W.O. mesmo com beneficiário sobrando no banco — é o estado de dado migrado, e a tela coroaria pelo campo errado");
+      igual(vencedorPorWo({}), null, "nem a partida sem campo nenhum");
+
+      // ⛔ O QUE ESTA ONDA SE RECUSA A FAZER, e é decisão de REGULAMENTO.
+      // O Juliano pediu "3 × 0" (convenção da CBTM). O vB-01 Cap. 07 dá PONTOS
+      // (0/2 e 1/2) e NÃO dá sets. O Guardião de Regulamento conferiu elo por elo
+      // em 21/11/2026 e achou o argumento MAIS forte do que o meu: o `saldoSetsB`
+      // (`admin-action:578-580`) descarta a partida já na PRIMEIRA guarda,
+      // `!m.validado` — e no Sistema B o W.O. nunca grava `validado`. Logo gravar
+      // 3×0 em `placar1/placar2` não mudaria nem o desempate; para o 3×0 valer
+      // seria preciso gravar `validado: true` também, e aí ele entraria no 5º
+      // critério do Cap. 09 de um regulamento que 11 atletas aceitaram ⇒ vB-02 com
+      // re-aceite (regra 7). `grep` por 3×0 nos quatro regulamentos: ZERO.
+      //
+      // ⚠️ AQUI HAVIA DUAS ASSERÇÕES, E EU AS APAGUEI PORQUE ELAS ANUNCIAVAM UMA
+      // PROTEÇÃO QUE NÃO DAVAM — o mesmo guardião isolou os predicados e mediu:
+      //   • `ok(typeof vencedorPorWo(...) !== "object" || ... === null, "devolve
+      //     QUEM, nunca um placar")` era VÁCUA para o que prometia: `typeof
+      //     "3 × 0"` é `"string"`, então um placar como string PASSAVA.
+      //   • `ok(!/placar.*3.*0|score1: *3|"3 ?[x×] ?0"/.test(corpo))` pegava o
+      //     literal `return "3 × 0"` e passava CEGA em `return placarDoWo(m)`.
+      // Asserção que mente sobre a própria cobertura é pior que asserção que
+      // falta, porque a próxima pessoa a LÊ para decidir se precisa olhar. A
+      // decisão do 3×0 está protegida DE VERDADE nos dois pontos de CONSUMO, que
+      // exigem o literal "W.O." no lugar do placar (mutações F14/F15 do guardião,
+      // as duas vermelhas) — e é lá que ela tem de estar, porque é lá que um
+      // número inventado apareceria na tela.
+
+      // ⛔ O VENCEDOR FANTASMA DA RODADA ANULADA — condição BLOQUEANTE do
+      // Guardião de Regulamento, e ela refutou a premissa com que eu mandei a
+      // onda para revisão ("os consertos são inertes no Sistema A").
+      // Ele rodou o motor: no Sistema A a correção culposo → justificado responde
+      // 200, e o ramo `justificado` do `APLICAR_WO` (`admin-action:2490`) grava
+      // `rejeitado` SEM limpar o `wo_beneficiario_id`. O motor acerta (rodada
+      // anulada, `processadas: 0`, ninguém pontua — v03-13 Cap. 07); a TELA
+      // anunciava vencedor em três lugares, os três novos desta onda.
+      // ⚠️ E O QUE PROVA QUE ESTA ASSERÇÃO PRECISAVA EXISTIR: com o remédio
+      // aplicado a bateria continuou VERDE em 2288/0 — ou seja, nada cobria o
+      // caso. Verde antes e depois do conserto é ausência de teste, não teste.
+      const anulada = { woTipo: "justificado", woBeneficiarioId: "fabio", rejeitado: true };
+      igual(vencedorPorWo(anulada), null,
+        "⛔ rodada ANULADA não tem vencedor, mesmo com o beneficiário sobrando na linha — o motor devolve `processadas: 0` e ninguém pontua (v03-13 Cap. 07)");
+      igual(vencedorPorWo({ woTipo: "culposo", woBeneficiarioId: "fabio", rejeitado: true }), null,
+        "e vale para qualquer tipo: quem manda é o `rejeitado`, que é como o Sistema A anula");
+      igual(vencedorPorWo({ woTipo: "culposo", woBeneficiarioId: "fabio", rejeitado: false }), "fabio",
+        "e o W.O. NÃO anulado segue tendo vencedor — a cláusula nova não pode engolir o caso do bh2, que é o que está vivo");
+
+      // F22 do guardião, nascida VERDE: a coerção `|| null`. Sem ela a função
+      // devolve `undefined` quando a coluna vem AUSENTE (não nula) — inócuo hoje
+      // porque os cinco consumidores coagem, e é exatamente a família que esta
+      // onda cobriu no `temResultado` e esqueceu aqui. O fixture mascarava: o
+      // cenário do duplo passa `woBeneficiarioId: null` explícito, então o `||`
+      // nunca era exercitado.
+      igual(vencedorPorWo({ woTipo: "culposo" }), null,
+        "e devolve NULL, não `undefined`, quando a coluna vem ausente em vez de nula — a linha de dado migrado");
+    }
+
+    // OS CINCO PONTOS DE CONSUMO, UM POR UM — a lição do contador que tolerava
+    // perder onze. Cada um ancorado na sua vizinhança e exigindo a FORMA, não só
+    // o nome: `if (false && temWo(m))` menciona a regra e não pergunta nada.
+    ok(fonteSemComentario.includes("m.keyId === k.id && m.round === rodNum && !m.validated && !m.rejeitado && !temWo(m)"),
+      "1/5 — a lista \"Rodada N — Partida: até <prazo>\" do admin exclui o W.O.: era ESTA a tela em que o Juliano viu o jogo decidido anunciado com prazo");
+    // ⚠️ ESTA JANELA É DELIMITADA PELA PRÓXIMA DECLARAÇÃO DE TOPO, não por
+    // contagem de caracteres — a regra do CLAUDE.md, aprendida em 27/09/2026
+    // quando uma checagem recortou 9.000 caracteres e a condição estava a 9.524.
+    // Ela já morderia aqui: a primeira versão destas duas linhas usou 2600 e 3400
+    // caracteres, e os alvos estavam a 3079 e 4057 — vermelhas com o código certo.
+    const corpoDaFuncao = (assinatura) => {
+      const k = fonteSemComentario.indexOf(assinatura);
+      ok(k > 0, `a função \`${assinatura}\` foi localizada`);
+      const prox = fonteSemComentario.indexOf("\nfunction ", k + assinatura.length);
+      return fonteSemComentario.slice(k, prox > k ? prox : undefined);
+    };
+    const corpoMatchCard = corpoDaFuncao("function MatchCard({");
+    igual((corpoMatchCard.match(/\{temWo\(m\)\n          \? <div/g) || []).length, 1,
+      "2/5 — o cartão da rodada imprime \"W.O.\" no lugar do \"vs\", e esse ramo é ÚNICO no cartão: o \"vs\" é o símbolo de jogo por acontecer, e aparecia embaixo de uma etiqueta que dizia W.O.");
+    // ⛔ E O W.O. VEM ANTES DO PLACAR NA CADEIA, não depois. Em 21/11/2026 ele era
+    // o segundo ramo (`m.validated ? placar : temWo(m) ? "W.O." : "vs"`), e com
+    // placar validado E W.O. o cartão mostrava o PLACAR — enquanto a
+    // `seloDoAtleta` e o histórico já davam o jogo ao beneficiário do W.O. O
+    // cartão era a única tela em desacordo com o motor.
+    ok(corpoMatchCard.indexOf("{temWo(m)") < corpoMatchCard.indexOf("? <div style={{background:T.verde,borderRadius:9,padding:\"7px 14px\",fontFamily:T.serif"),
+      "e o ramo do W.O. vem ANTES do ramo do placar — o W.O. tem precedência, como no PROCESSAR_RODADA do motor");
+    ok(corpoMatchCard.includes("const decididoPorPlacar = !!m.validated && !temWo(m);"),
+      "e o vencedor POR PLACAR só existe quando NÃO há W.O. — senão o cartão imprime \"🏆 Vencedor\" e \"🏆 Venceu por W.O.\" juntos, podendo apontar pessoas diferentes");
+    for (const [trecho, oQuePrende] of [
+      ["const winner = decididoPorPlacar ? (m.score1 > m.score2 ? p1 : p2) : null;",
+       "o vencedor por placar do cartão"],
+      ["const p1Ganhou = decididoPorPlacar && m.score1 > m.score2;", "o destaque do nome do p1"],
+      ["const p2Ganhou = decididoPorPlacar && m.score2 > m.score1;", "o destaque do nome do p2"],
+      ["{decididoPorPlacar && (", "a etiqueta ✓ e a linha 🏆 Vencedor"],
+    ]) {
+      ok(corpoMatchCard.includes(trecho),
+        `e ${oQuePrende} passa pela conta nova — era \`m.validated\` sozinho, e num jogo decidido por W.O. isso coroava pelo placar`);
+    }
+    igual((corpoMatchCard.match(/\{decididoPorPlacar && \(/g) || []).length, 2,
+      "e são DOIS os blocos que ela governa (a etiqueta ✓ e a linha 🏆 Vencedor) — se um voltar a `m.validated`, o cartão volta a se contradizer");
+    igual((corpoMatchCard.match(/\{vencedorWo && \(/g) || []).length, 1,
+      "e diz QUEM venceu por W.O., em um ramo próprio — a etiqueta sozinha não informa o resultado");
+    ok(corpoMatchCard.includes("const idVencedorWo = vencedorPorWo(m);"),
+      "e o vencedor sai da regra compartilhada, não de uma conta local do cartão");
+    ok(fonteSemComentario.includes('{temWo(m) || m.rejeitado ? "W.O." : "Em aberto"}'),
+      "3/5 — a etiqueta da Tabela diz W.O. e não \"Em aberto\": acertava no Sistema A por acidente, porque lá o W.O. grava `rejeitado`");
+    ok(fonteSemComentario.includes("const done = myMatches.filter(temResultado);"),
+      "4/5 — \"Já disputados\" do atleta inclui o W.O.: a partida sumia das DUAS listas, e o Fabio não tinha onde ver os 2 pontos que o fizeram subir no ranking");
+    ok(fonteSemComentario.includes("const validadas = state.matches.filter(temResultado);"),
+      "5/5 — o histórico do admin inclui o W.O., e com ele os três contadores do topo");
+
+    // ⛔ O TROFÉU NO FALTOSO — o erro silencioso mais grave dos cinco, porque sai
+    // certo na aritmética e errado na tela. No histórico, `p1venceu` era
+    // `m.score1 > m.score2`: com os dois placares NULOS a conta dá FALSO, o ramo
+    // do p2 usava a NEGAÇÃO dela, e a tela coroava o atleta que FALTOU.
+    ok(fonteSemComentario.includes("const p1venceu = porWo ? idVencedorWo === m.p1Id : m.score1 > m.score2;"),
+      "o histórico decide o vencedor pelo BENEFICIÁRIO quando é W.O. — com placar nulo a comparação dá falso e coroava o faltoso");
+    ok(fonteSemComentario.includes("const p2venceu = porWo ? idVencedorWo === m.p2Id : m.score2 > m.score1;"),
+      "e o segundo jogador tem conta PRÓPRIA, não a negação do primeiro — no duplo culposo a negação dá o troféu ao p2 sem ninguém ter vencido");
+
+    // E o placar que NÃO se inventa, nos dois lugares que mostram resultado.
+    ok(fonteSemComentario.includes('{porWo ? "W.O." : <>{m.score1}'),
+      "a caixa de placar do histórico escreve W.O. em vez de \"undefined × undefined\"");
+    ok(fonteSemComentario.includes('const rotuloPlacar = porWo ? "W.O." : `${meuScore}–${scoreAdv}`;'),
+      "e a linha de \"Já disputados\" também — sem isto ela imprimiria undefined–undefined e um \"D\" para quem ganhou");
+
+    // ⛔ O SELO V / D / — , EXECUTADO. E ESTE BLOCO É A CORREÇÃO DE UM FURO MEU,
+    // medido pelo Guardião de Confiabilidade em 21/11/2026: as duas asserções que
+    // viviam aqui prendiam a linha que CONSOME o selo e não a que o CALCULA. Ele
+    // trocou `idVencedorWo === athlete.id` por `!==` e a bateria ficou VERDE —
+    // quem GANHOU por W.O. passava a ver "D" em "Já disputados". Trocou
+    // `porWo && !idVencedorWo` por `false` e o duplo culposo voltava a marcar
+    // V/D. Duas sabotagens, duas verdes. É a quarta família da lista, e é
+    // exatamente o limite que o ROADMAP 1.3s descreve.
+    // O conserto não foi mais texto: a decisão saiu do componente para a
+    // `seloDoAtleta`, pura, e aqui ela é EXECUTADA. Asserção de texto prova que a
+    // linha existe; asserção executada prova que a CONTA acerta.
+    {
+      const iTem = fonteSemComentario.indexOf("function temWo(m) {");
+      const fimTem = fonteSemComentario.indexOf("\n}", iTem) + 2;
+      const iVen = fonteSemComentario.indexOf("function vencedorPorWo(m) {");
+      const fimVen = fonteSemComentario.indexOf("\n}", iVen) + 2;
+      const iSelo = fonteSemComentario.indexOf("function seloDoAtleta(m, atletaId) {");
+      ok(iSelo > iVen, "a `seloDoAtleta` foi localizada, depois das duas de que ela depende");
+      const fimSelo = fonteSemComentario.indexOf("\n}", iSelo) + 2;
+      const seloDoAtleta = new Function(
+        fonteSemComentario.slice(iTem, fimTem) + "\n" +
+        fonteSemComentario.slice(iVen, fimVen) + "\n" +
+        fonteSemComentario.slice(iSelo, fimSelo) + "\nreturn seloDoAtleta;")();
+
+      const woFabio = { p1Id: "fabio", p2Id: "molina", woTipo: "culposo", woBeneficiarioId: "fabio" };
+      igual(seloDoAtleta(woFabio, "fabio"), "V",
+        "RODANDO a `seloDoAtleta`: quem GANHOU por W.O. vê V — trocar este `===` por `!==` ficava VERDE e dava \"D\" a quem ganhou");
+      igual(seloDoAtleta(woFabio, "molina"), "D",
+        "e quem faltou vê D");
+      const duplo = { p1Id: "a", p2Id: "b", woTipo: "duplo_culposo", woBeneficiarioId: null };
+      igual(seloDoAtleta(duplo, "a"), "—",
+        "⛔ e no DUPLO CULPOSO ninguém marca V nem D — os dois faltaram (Cap. 07: 0 e 0)");
+      igual(seloDoAtleta(duplo, "b"), "—", "para os dois");
+      // E o caminho normal, que não pode ter sido quebrado pelo ramo novo.
+      const jogado = { p1Id: "x", p2Id: "y", score1: 3, score2: 1 };
+      igual(seloDoAtleta(jogado, "x"), "V", "a partida JOGADA continua decidida pelo placar, pelo lado do p1");
+      igual(seloDoAtleta(jogado, "y"), "D", "e pelo lado do p2 — o `souP1` tem de inverter os dois placares, não um");
+      const jogadoInv = { p1Id: "x", p2Id: "y", score1: 1, score2: 3 };
+      igual(seloDoAtleta(jogadoInv, "y"), "V", "e com o placar invertido o vencedor inverte");
+      // O W.O. tem PRECEDÊNCIA sobre o placar: o estado `validated` + `wo_tipo` é
+      // alcançável (o motor o documenta), e lá quem manda é o W.O.
+      igual(seloDoAtleta({ p1Id: "fabio", p2Id: "molina", score1: 0, score2: 3,
+                           woTipo: "culposo", woBeneficiarioId: "fabio" }, "fabio"), "V",
+        "e o W.O. tem precedência sobre placar que tenha sobrado na partida — é o que o motor faz no PROCESSAR_RODADA");
+    }
+
+    ok(fonteSemComentario.includes("const selo = seloDoAtleta(m, athlete.id);"),
+      "e \"Já disputados\" CONSOME a função pura — a conta não volta para dentro do componente, onde ela foi sabotada verde duas vezes");
+    ok(fonteSemComentario.includes("{selo}"),
+      "e é o selo calculado que vai para a tela");
+
+    // As três sobras VISUAIS que o Guardião de Confiabilidade sabotou verdes e
+    // classificou como não-bloqueantes. Duas delas ganham asserção aqui porque
+    // custam uma linha — e a COR é o que o Juliano viu: a etiqueta em terracota é
+    // a cor de jogo ativo, então acertar o texto e errar a cor ainda mente.
+    ok(fonteSemComentario.includes('color: temWo(m) ? "#9C6F3E" : m.rejeitado ? T.vermelho : T.offwhite,'),
+      "a etiqueta da Tabela não usa mais a COR de jogo ativo no W.O. — texto certo com cor de ativo ainda mente");
+    ok(fonteSemComentario.includes('background: (temWo(m) || m.rejeitado) ? "transparent" : T.terracota,'),
+      "e o fundo terracota sai — era ele que fazia o jogo decidido saltar como se fosse o próximo a jogar");
+
+    // F20 do Guardião de Regulamento, nascida VERDE: `perdeuWo = (p) => false`
+    // deixava a bateria verde, e o efeito é a tabela pública dizer "W.O." sem
+    // dizer QUEM ganhou — o nome do perdedor deixa de esmaecer. Não coroa ninguém
+    // errado, mas é informação que desaparece da tela do visitante.
+    ok(fonteSemComentario.includes("const perdeuWo = (p) => !!idVencedorWo && !!p && p.id !== idVencedorWo;"),
+      "na Tabela pública o nome de quem PERDEU por W.O. esmaece — senão a tela diz \"W.O.\" e não diz quem ganhou");
+
+    // ⛔ A ÚLTIMA INSTÂNCIA DA FORMA, achada pelo Supervisor de Regulamento em
+    // 21/11/2026 depois de TRÊS varreduras a terem deixado passar — a minha e as
+    // dos dois guardiões. `const done = m.validated` na `TabelaView`, duas linhas
+    // acima do `idVencedorWo` que esta onda acrescentou.
+    // O que ele mediu no estado `validado` + W.O.: o motor paga o Fabio (saldo 2,
+    // V 1) e a tabela mostrava o MOLINA como vencedor, com o placar 1–3 e SEM
+    // etiqueta de W.O. — e o `perdeuWo` desta mesma onda era inalcançável ali,
+    // porque o `done` curto-circuita o ternário de cor.
+    // ⚠️ E NADA COBRIA: ele aplicou o remédio e a bateria ficou VERDE, 0 falhas.
+    // É o mesmo padrão de prova com que o guardião bloqueou o vencedor fantasma.
+    ok(fonteSemComentario.includes("const done = m.validated && !temWo(m);"),
+      "⛔ a Tabela pública só decide pelo PLACAR quando não há W.O. — senão ela coroa quem ganhou na mesa num jogo que o motor pagou para o outro, e sem dizer que houve W.O.");
+    // E a etiqueta tem de APARECER nesse estado: ela mora no ramo `!done`, então o
+    // conserto acima é o que a torna alcançável. Prender um sem o outro deixaria a
+    // tela muda sobre por que o placar sumiu.
+    // ⚠️ `corpoDaFuncao` E NÃO `janela(..., 2600)`: esta asserção nasceu com
+    // contagem de caracteres — o anti-padrão que o CLAUDE.md nomeia e que este
+    // arquivo documenta DUAS LINHAS ACIMA, no bloco do `MatchCard`. O Guardião de
+    // Regulamento mediu a folga: âncora em 766680, alvo em 769050, distância 2370
+    // numa janela de 2600 — **182 caracteres de folga**, ou seja ~3 linhas de JSX.
+    // Não era perigoso (o alvo é único, e se a janela estourasse falharia VERMELHA
+    // com o código certo, que é o lado seguro), mas era a única asserção frágil do
+    // conjunto, e o remédio já morava no mesmo arquivo. Escrever o anti-padrão duas
+    // linhas abaixo de onde ele está descrito como anti-padrão é a forma mais
+    // eficiente de ele voltar.
+    ok(corpoDaFuncao("function TabelaView({")
+         .includes('{temWo(m) || m.rejeitado ? "W.O." : "Em aberto"}'),
+      "e a etiqueta \"W.O.\" existe no corpo da Tabela — presença do texto, e é só isso que esta linha mede");
+    // ⛔ E ESTA FECHA O QUE A LINHA ACIMA PROMETIA E NÃO MEDIA. A mensagem dela
+    // terminava em "o ramo dela é o `!done`" — e o Supervisor de Regulamento
+    // sabotou o RAMO (`{!done && (` → `{done && (`) e a bateria ficou VERDE,
+    // saída 0. Efeito do mutante: a etiqueta passa a aparecer só na partida
+    // decidida por PLACAR, o jogo de W.O. fica MUDO, e "Em aberto" nunca mais
+    // aparece. As duas asserções mediam PRESENÇA de texto, e presença não é
+    // POSIÇÃO. A forma antiga com `janela(…, 2600)` também não media o ramo —
+    // provava vizinhança —, então a troca não perdeu cobertura: a cobertura nunca
+    // existiu.
+    // ⚠️ É o padrão que esta onda escreveu sobre si mesma duas telas atrás:
+    // asserção que mente sobre a própria cobertura é pior que asserção que falta,
+    // porque a próxima pessoa a LÊ para decidir se precisa olhar. Então em vez de
+    // rebaixar a frase ao que ela media, fechei o furo. O literal `{!done && (` é
+    // ÚNICO no arquivo inteiro (conferido com `grep -c`), logo a âncora é
+    // inequívoca.
+    ok(corpoDaFuncao("function TabelaView({").includes("{!done && ("),
+      "⛔ e a etiqueta mora no ramo `!done` — invertê-lo deixa o jogo de W.O. MUDO e \"Em aberto\" nunca mais aparece, e isso passava VERDE porque presença de texto não é posição");
+
+    // O GÊMEO QUE FICOU DE ONTEM, e ele é um NÚMERO que o organizador lê: o
+    // contador da aba "Pend.". Ele morde no estado que o motor documenta (os dois
+    // enviam placar, depois o organizador aplica o W.O.): a aba pedia atenção e a
+    // página de Pendências, que já pergunta pelo W.O., não mostrava nada.
+    ok(fonteSemComentario.includes("pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m)).length"),
+      "o contador da aba \"Pend.\" exclui o W.O. — senão a aba pede atenção para um jogo decidido e a página aberta não tem o que mostrar");
   }
 
   // ── 5ter. A GUARDA DO SISTEMA A NO PROCESSAMENTO — medida VERDE pelo guardião

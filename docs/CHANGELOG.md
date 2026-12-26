@@ -5,6 +5,292 @@ Formato: **data — o quê** (versão do edge/regulamento, notas).
 
 ---
 
+### 2026-11-21 (b) — O jogo decidido por W.O. para de parecer jogo a disputar
+
+**App só** (`src/App.jsx`). **Nenhuma Edge Function muda** — o diff não toca
+`supabase/`. **Nenhuma migração.**
+Versões no ar, **medidas com `npm run motor:listar` em 21/11/2026**, não citadas de
+memória: `admin-action` **v69** · `athlete-action` v24 · `login-atleta` v13 ·
+`backup-clube-tenis-mesa` v7 · `circuito-dados` v5 · `anonimizar-atleta` v3 ·
+`comprovante-url` v3. *(Medir em vez de citar foi exigência do Supervisor de
+Regulamento: o `CLAUDE.md` registra como armadilha ATIVA um descompasso de versão,
+e é este arquivo que um futuro reverso vai ler para saber o que está no ar — citar
+de memória aqui é a mesma família do "zero ocorrências" acima.)*
+
+⛔ **ESTA ONDA EXISTE PORQUE A DE ALGUMAS HORAS ANTES NÃO BASTOU, e o erro de
+método é a lição.** A onda (a) varreu **catorze** pontos da pergunta *"esta
+partida está ATRASADA / PENDENTE?"*, subiu, e eu tratei o assunto como fechado.
+No mesmo dia o Juliano olhou a tela e disse: *"deu certo, saiu a mensagem, mas o
+jogo ainda aparece na tela como se fosse um jogo que ainda devesse acontecer, mas
+o fábio ganhou de 3 x 0 pela regra do w.o. e deveria sair da tela de jogos que
+estão por acontecer"*. Ele estava certo.
+Havia uma **SEGUNDA pergunta**, feita em **outros** lugares, com exatamente a
+mesma metade faltando: *"esta partida tem RESULTADO?"* — escrita `m.validated`
+sozinho, e no Sistema B o W.O. **nunca** grava `validado`.
+⚠️ **A regra que sai daqui: consertar catorze pontos de UMA pergunta não conserta
+a OUTRA pergunta. O que fecha é varrer a FORMA (`m.validated` sozinho), não a
+lista de telas** — e foi assim que os cinco pontos abaixo apareceram, não olhando
+tela por tela.
+
+**Os CINCO lugares**, medidos na produção com a partida `m_1793527652296_rp78`
+(Fabio × Molina, `bh2`, `validado=false` · `rejeitado=false` · `calculado=true` ·
+`wo_tipo=culposo` · placares **nulos**):
+1. **`AdminEtapa`** — o título da seção é uma **promessa de prazo**, "Rodada 1 —
+   Partida: até 15/11", e o jogo decidido estava dentro. **Era esta a tela dele.**
+2. **`MatchCard`** — imprimia **"vs"** no meio do cartão, o símbolo de jogo por
+   acontecer, logo abaixo de uma etiqueta que dizia "🏳️ W.O.". A etiqueta certa e
+   o corpo do cartão contando a história contrária.
+3. **`TabelaView`** — etiqueta **"Em aberto"**, em **terracota**, que é a cor de
+   jogo ativo. E o cabeçalho da rodada, a dois centímetros, já dizia "Realizada".
+4. **`AthleteGames`** — a partida não aparecia **nem** em aberto **nem** em
+   disputados: desaparecia. O Fabio ganhou 2 pontos, a POSIÇÃO dele subiu no
+   cabeçalho da mesma tela, e o jogo que explica a subida não existia em lugar
+   nenhum. Some o jogo, fica o efeito do jogo.
+5. **`AdminHistorico`** — ausente da lista **e dos três contadores do topo**. E o
+   pior dos cinco: `p1venceu` era `m.score1 > m.score2`, com os dois placares
+   **nulos** a conta dá **falso**, o ramo do p2 usava a **negação** dela, e a tela
+   **coroava o atleta que FALTOU**. Saía certo na aritmética do ranking e errado
+   na tela.
+Mais o **contador da aba "Pend."**, que era o `:7441` deixado no ROADMAP 1.3s.
+
+**O que mudou:** quatro regras no topo do arquivo, derivadas e não enumeradas —
+`temResultado(m)`, `vencedorPorWo(m)`, `seloDoAtleta(m, atletaId)` e a conta
+`decididoPorPlacar` do cartão. A tela passou a dizer **"W.O."**, **"sem sets"** e
+**"🏆 Venceu por W.O. — Fabio"**.
+
+## O "3 × 0" — a recusa, e por que ela é de REGULAMENTO e não de tela
+
+O Juliano pediu 3 × 0. **Nenhum regulamento deste app manda registrar placar num
+W.O.** — o vB-01 Cap. 07 dá **pontos**: injustificado 0/2, justificado 1/2, ambos
+0/0.
+⛔ **E UM FATO FALSO ENTROU NESTE ARQUIVO; O SUPERVISOR DE REGULAMENTO O TIROU —
+regra 6.** O parecer do guardião afirmava *"zero ocorrências de 3×0 nos quatro
+regulamentos"* e eu **repeti sem reabrir os arquivos**. **Há DUAS:**
+`REGULAMENTO_TENIS_DE_MESA_v03-12.md:167` e `v03-13.md:216` — *"Placar em sets —
+ex: 3×1 ou 3×0 (não é necessário informar os pontos de cada set)"* —, no **Cap. 08,
+"Registro do Placar"**. *(E o mais incômodo: eu havia medido essas duas linhas
+CERTO no começo do dia, ao investigar a queixa, e deixei um parecer sobrescrever a
+minha própria medição.)*
+**A conclusão sobrevive e fica MELHOR:** a única vez que o corpus diz "3×0" é como
+exemplo do placar que o atleta **registra de uma partida JOGADA** — que é
+precisamente registro de **súmula** — e **nunca** no Cap. 07, que é o do W.O. É
+isto que se diz ao Juliano, não "zero ocorrências": a casa tem regra contra afirmar
+fato de regulamento sem abrir o documento, e o próximo que rodar o `grep` acha
+duas.
+⚠️ **E o Guardião de Regulamento FORTALECEU o argumento corrigindo um elo meu.**
+Eu disse que `saldoSetsB` pula partida sem placar. Pula — mas a guarda que
+**morde** é a **primeira**, `!m.validado` (`admin-action:578-580`), e no Sistema B
+o W.O. nunca grava `validado`. Logo gravar 3×0 em `placar1/placar2` **não mudaria
+nem o desempate**: para o 3×0 valer seria preciso gravar `validado: true`
+também — e aí a partida entraria no **5º critério do Cap. 09** de um regulamento
+que **11 atletas aceitaram** ⇒ **vB-02** com aviso prévio e re-aceite (regra 7).
+*(Número medido em 21/11/2026 — `select versao_regulamento, count(*) from
+circuito_atletas group by 1` → `bh2`/`vB-01` = **11**. Esta linha chegou a dizer
+"3 deles no vB-01", que é a contagem de **12/10/2026** e a que o `CLAUDE.md` ainda
+registra: o portão da regra 7 segura hoje **onze** recibos, não três.)*
+**A formulação, com a ressalva que o Supervisor de Regulamento exigiu:** o
+**regulamento DESTE circuito não prevê placar em W.O.**; o 3 × 0 que o Juliano tem
+em mente é de **súmula de torneio**, e este app não emite súmula. ⚠️ A parte "e é
+assim na CBTM" é **conhecimento de domínio do guardião, não medido por ninguém
+aqui** — então vai ao Juliano como ressalva, para ele confirmar a prática, que é
+dele. Afirmar prática de federação como se fosse medição seria o mesmo erro do
+"zero ocorrências", uma casa adiante.
+**O `vB-01` não foi tocado, e esta onda não precisa de vB-02.** O Supervisor
+conferiu a **armadilha do gerador**: o corpo do `RegulamentoView` é
+**byte-idêntico** ao do `HEAD` (hash `fd854dd80a0c0bd7` nos dois), nenhum
+`REGULAMENTO_*.md` tocado, nenhuma linha de `VERSOES_*` no diff.
+
+## ⛔ O VENCEDOR FANTASMA DA RODADA ANULADA — e ele REFUTOU uma premissa minha
+
+Mandei a onda para revisão afirmando que os consertos eram **inertes no Sistema
+A**. **Não eram**, e o Guardião de Regulamento provou rodando o motor.
+A cadeia: no Sistema A o W.O. **justificado ANULA** a rodada (v03-13 Cap. 07,
+"Rodada anulada. Nenhum perde pontos"). O motor **acerta** — `PROCESSAR_RODADA`
+devolve `processadas: 0` e os dois ficam em rating 500 / saldo 0. Mas o ramo
+`justificado` do `APLICAR_WO` (`admin-action:2490`) grava `rejeitado`,
+`motivo_rejeicao` e `wo_tipo` e **não limpa o `wo_beneficiario_id`** — então na
+correção **culposo → justificado** (fluxo suportado, 200 no motor) o beneficiário
+**sobra na linha**. Ele executou as funções do fonte sobre a linha exata que o
+motor deixou: `vencedorPorWo = fabio`, `seloDoAtleta` V/D, histórico coroando,
+cartão com "🏆 Venceu por W.O.". **TRÊS telas anunciando vencedor numa rodada que
+o regulamento anulou — as três novas desta onda.**
+**Não estava vivo, e ele mediu em vez de supor:** na produção o `bh` tem **ZERO**
+partidas com `wo_tipo` (as 7 anulações antigas são `rejeitado=true` com
+`wo_tipo=null`, de antes de o campo ser gravado), e o `bh2` é Sistema B, onde o
+justificado não rejeita e o beneficiário é legítimo. **O defeito morava a um
+circuito Sistema A de distância.**
+**Conserto:** `if (!temWo(m) || m.rejeitado) return null;`
+⚠️ **E a prova de que a asserção faltava: com o remédio aplicado a bateria
+continuou VERDE em 2288/0.** Verde antes e depois do conserto é **ausência de
+teste**, não teste. A regra nasceu com três asserções **executadas**, e uma delas
+existe só para a cláusula nova **não engolir o caso vivo do bh2** — condição que
+conserta o inalcançável e abre o alcançável seria pior que o defeito.
+
+## E o W.O. passou a ter PRECEDÊNCIA sobre placar sobrante
+
+O Supervisor de Confiabilidade mediu que o estado `validado` **e** `wo_tipo` é
+**alcançável** — o `APLICAR_WO` só trava em `calculado` (`admin-action:2340`), não
+confere nem limpa o `validado`. Nesse estado o `MatchCard` imprimia "✓ Validado" e
+"🏆 Vencedor" **pelo placar** e **escondia** o W.O., podendo apontar pessoa
+**diferente** da que o motor premia. Ele propôs o conserto barato (esconder a
+linha do W.O.); fiz o contrário e o certo — o cartão dá precedência ao W.O., como
+`seloDoAtleta` e o histórico já faziam. **O cartão era a única tela em desacordo
+com o motor.**
+O Guardião de Regulamento então **mediu a precedência nos dois sistemas** com o
+motor de verdade: placar validado 1×3 para o Molina + `APLICAR_WO culposo` a favor
+do Fabio → Sistema B paga **Fabio 2 pontos / V**, Molina 0 / D / +1 culposo;
+Sistema A move **rating 500→508 e 500→485**. Quem perdeu na mesa recebe. A razão
+estrutural é o `.is("wo_tipo", null)` do `pendentes` (`admin-action:1378`).
+
+**Bateria: 2296 asserções em 18 seções, 0 falhas, saída 0** (eram 2239 na onda a).
+Build saída 0. **Mutação: 33 sabotagens, as 33 vermelhas.**
+*(Esta linha chegou a dizer 2291/30 — os números da penúltima árvore — enquanto a
+MESMA entrada, abaixo, descrevia o conserto que acrescentou as 3 asserções e as 2
+mutações que faltavam. Documento que se contradiz sozinho, e é a linha que vira o
+campo "BATERIA" do resumo. Pego pelo Supervisor de Regulamento em 21/11/2026, que
+somou as seções em vez de ler esta frase.)*
+
+⚠️ **SEIS FAMÍLIAS DE ASSERÇÃO QUE NÃO PROTEGIA, nesta onda só — e TRÊS delas
+eram asserções que ANUNCIAVAM cobertura que não davam, o tipo pior que asserção
+faltando.** Nenhuma foi achada por mim: todas por guardião ou supervisor, sabotando.
+1. **A asserção prende a linha que CALCULA, não a que CONSOME** (ROADMAP 1.3s, de
+   novo). O Guardião de Confiabilidade trocou `===` por `!==` dentro do cálculo do
+   selo e a bateria ficou **verde** — com **quem GANHOU por W.O. vendo "D"** em
+   "Já disputados", numa tela que o atleta consulta. E `porWo && !idVencedorWo`
+   virado para `false` devolvia V/D ao duplo culposo. **Conserto: a decisão saiu
+   do componente para a `seloDoAtleta`, pura, e a bateria a EXECUTA** — não mais
+   uma asserção de texto.
+2. ⛔ **DUAS ASSERÇÕES MINHAS ANUNCIAVAM PROTEÇÃO QUE NÃO DAVAM**, as duas no
+   bloco do 3×0, e o Guardião de Regulamento isolou os predicados e mediu:
+   `ok(typeof vencedorPorWo(...) !== "object" || ... === null)` era **vácua** para
+   o que prometia, porque `typeof "3 × 0"` é `"string"` e um placar como texto
+   **passava**; e a regex negativa pegava o literal `return "3 × 0"` mas passava
+   **cega** em `return placarDoWo(m)`. **Apaguei as duas** em vez de maquiar, com
+   o motivo escrito no lugar: **asserção que mente sobre a própria cobertura é
+   pior que asserção que falta, porque a próxima pessoa a LÊ para decidir se
+   precisa olhar.** A proteção real do 3×0 mora nos dois pontos de **consumo**, e
+   lá ela é vermelha.
+3. **Janela por contagem de caracteres** — duas asserções minhas usaram 2600 e
+   3400 caracteres e os alvos estavam a 3079 e 4057: **vermelhas com o código
+   certo**. Trocadas por janela delimitada pela **próxima declaração de topo**, que
+   é a regra do CLAUDE.md desde 27/09/2026. ⚠️ **E eu reescrevi o anti-padrão DUAS
+   LINHAS ABAIXO de onde ele está descrito como anti-padrão:** a asserção nova da
+   `TabelaView` nasceu com `janela(…, 2600)`, e o Guardião de Regulamento mediu a
+   folga — alvo a 2370 de uma janela de 2600, **182 caracteres**, ~3 linhas de JSX.
+   Trocada por `corpoDaFuncao`, ancorado na **assinatura da função**, que não se
+   move. **Efeito colateral bom:** as duas falhas incidentais de "âncora não
+   localizada" sumiram e sobrou o sinal real — *asserção que acende por um motivo
+   só é asserção que você entende quando acende*. É também por isso que o número
+   da T1 nesta entrada caiu de 3 para **1**: eu havia escrito o número de ANTES da
+   troca, **no mesmo pass em que registrava esse modo de falha**.
+4. **O esmaecer do perdedor** (`perdeuWo = () => false`) e a **coerção `|| null`**
+   nasceram verdes e foram **cobertas**, não registradas como sobra. No `|| null`
+   o **fixture mascarava**: o cenário do duplo passa `null` explícito, então o `||`
+   nunca era exercitado.
+5. **Sobras COSMÉTICAS aceitas, com data** (ROADMAP 1.3x): borda do cartão e a
+   troca "Decidido em"/"Validado em". Mas **cor e fundo da etiqueta da Tabela
+   foram FECHADOS**, porque **cor é mensagem**: texto dizendo "W.O." com fundo
+   terracota ainda mente, e a cor é o que o Juliano viu.
+6. ⛔ **E A ÚLTIMA: UMA MENSAGEM MINHA PROMETIA COBRIR O RAMO E NÃO O COBRIA.** A
+   asserção da etiqueta da Tabela terminava em *"o ramo dela é o `!done`"*. O
+   Supervisor de Regulamento sabotou o **ramo** (`{!done && (` → `{done && (`) e a
+   bateria ficou **VERDE**: a etiqueta passaria a aparecer só na partida decidida
+   por placar, **o jogo de W.O. ficaria MUDO**, e "Em aberto" nunca mais
+   apareceria. As duas asserções mediam **presença** de texto, e presença não é
+   **posição** — e a forma antiga, com janela por caracteres, também não media o
+   ramo: **a cobertura nunca existiu**, a troca não a perdeu. **Fechei o furo** com
+   uma asserção do literal `{!done && (`, único no arquivo, em vez de rebaixar a
+   frase ao que ela media — que é o que esta mesma entrada exige de si duas seções
+   acima, quando apaguei as asserções vácuas do 3×0.
+
+## ⛔ E A ÚLTIMA INSTÂNCIA DA FORMA ESCAPOU DE TRÊS VARREDURAS
+
+Achada pelo **Supervisor de Regulamento**, na `TabelaView` — **a tela que o Juliano
+olhou**: `const done = m.validated;`, a forma que esta onda existe para varrer,
+**duas linhas acima** do `idVencedorWo` que esta onda acrescentou. Passou por mim,
+pelo Guardião de Confiabilidade e pelo Guardião de Regulamento.
+Medido no estado `validado` + W.O.: placar 1×3 para o Molina e W.O. culposo a favor
+do Fabio → **o motor paga o Fabio** (saldo 2, V 1) e **a tabela mostrava o Molina**
+como vencedor, com o placar 1–3 e **sem a etiqueta "W.O."**. O `perdeuWo` criado
+nesta mesma onda era **inalcançável** ali, porque o `done` curto-circuita o ternário
+de cor. **E nada cobria:** ele aplicou o remédio e a bateria ficou verde, 0 falhas.
+⚠️ **A ironia é a lição de método:** eu blindei o `MatchCard` para um estado que o
+**chamador dele já exclui**, e deixei em aberto a instância **alcançável** — na tela
+que o **visitante** vê, porque ela renderiza **todas** as partidas da rodada.
+Blindar o inalcançável e deixar o alcançável é o que acontece quando se varre por
+**tela** e não por **forma**. Nesta onda, de novo.
+
+**Vereditos:** `guardiao-confiabilidade` **GO-com-condições** (duas sabotagens
+verdes no cálculo do selo) → atendidas → `supervisor-confiabilidade` **APROVADO**,
+que ainda fechou a medição que o guardião **não conseguiu completar e registrou
+honestamente como não feita** (ficou vermelha), refutou a afirmação do guardião de
+que o `MatchCard` "nunca vê" o estado misto (ele não vê **por causa do chamador**,
+não por natureza) e achou dois últimos lugares (ROADMAP 1.3w).
+`guardiao-regulamento` **GO-com-condições** (o vencedor fantasma, bloqueante) →
+as cinco fechadas → **GO sobre `src/App.jsx` = `6a0c85b1a8fdbc39`, que é a árvore
+que SOBE.**
+⚠️ **E isto só está certo porque o Supervisor de Regulamento me pegou atribuindo
+o GO à árvore errada.** A árvore andou **cinco** vezes durante esta revisão
+(`61f4694…` → `481d5a1…` → `92e0833…` → `9ea37ed…` → `6a0c85b…`), e eu havia
+escrito aqui que o GO era "sobre a quarta". Quem lesse concluiria que o guardião
+revisou o código publicado, e não havia revisado. Havia duas saídas — escrever uma
+nota explicando a diferença, ou mandar a quinta árvore de volta para ele. **Mandei
+de volta**, que é o que o `CLAUDE.md` determina (*"se a árvore andar durante a
+revisão, avise o guardião com o SHA novo em vez de deixá-lo descobrir"*), e ele
+**manteve o GO medindo a quinta**: refez as quatro mutações da `TabelaView` e
+executou as linhas dela sobre **sete** estados de W.O.
+`supervisor-regulamento`: **REVISAR** duas vezes — a 1ª pela instância da
+`TabelaView` (mais dois ajustes de fato), a 2ª **sem uma linha de código**: três
+defeitos de DOCUMENTO neste arquivo, todos meus (ver abaixo) — → corrigidos.
+
+⛔ **E A OBSERVAÇÃO DE MÉRITO QUE O DELTA REVELOU, do guardião: na rodada anulada
+são as DUAS cláusulas que trabalham juntas.** O `|| m.rejeitado` do
+`vencedorPorWo` é o que faz o `perdeuWo` devolver falso para os dois; o
+`&& !temWo(m)` do `done` é o que impede o **placar sobrando** de coroar o faltoso
+pelo `aWin`. Tirar qualquer uma reabre **metade** do defeito, e cada uma tem
+mutação vermelha própria (R1: **2** falhas; T1: **1** falha). Na quarta árvore o vencedor
+por W.O. estava fechado e o placar sobrando **ainda decidia a cor** na tabela
+pública.
+
+⚠️ **A MELHOR SABOTAGEM DA ONDA é a T3 do supervisor, e ela é o conserto que LÊ
+COMO RAZOÁVEL:** `const done = m.validated || temWo(m);`. Efeito calculado pelo
+guardião no caso vivo: `done` vira verdadeiro → a tabela imprime o placar, que é
+`null × null` → `aWin = null > null = false` → **o Fabio, que VENCEU, esmaece e o
+Molina, que FALTOU, é destacado** — e como a etiqueta mora no ramo `!done`, a
+palavra "W.O." **desaparece da tela**. É o defeito de 20/11 de volta, invertido e
+mudo. **Vermelha.** Ter mutação para o conserto plausível é o que separa "a linha
+está lá" de "a regra está protegida".
+
+**OS TRÊS DEFEITOS DE DOCUMENTO desta entrada, registrados porque o documento é o
+que sobrevive:**
+1. **o número da bateria envelheceu DENTRO da própria entrada** (dizia 2291/30
+   enquanto o texto abaixo descrevia o conserto que acrescentou o que faltava) — e
+   é a linha que vira o campo "BATERIA" do resumo ao Juliano;
+2. **as versões das Edge Functions estavam citadas de memória** — agora medidas
+   com `npm run motor:listar`, com data. O `CLAUDE.md` registra descompasso de
+   versão como armadilha ATIVA, e é este arquivo que um futuro reverso lê;
+3. **o GO atribuído à árvore errada** (acima).
+Mais uma sobra no ROADMAP: o 1.3y apontava para uma **pasta de sessão** como
+"prova reproduzível" — ponteiro que morre e leva a prova. Agora a sonda está
+**descrita** no item.
+
+**ACHADO DE INSTRUMENTO, encaminhado (ROADMAP 1.3y):** o banco em memória
+(`testes/banco-falso.mjs:496`) aplica DEFAULT **também no ramo de UPDATE** do
+upsert, onde o Postgres **não toca** coluna ausente — e re-estampa `inscrito_em`,
+matando a elegibilidade de **bye da rodada par** (contabilidade 25 onde o Cap. 05
+manda 26). **O motor está certo; o instrumento, não.** Hoje nada passa verde por
+engano porque não há asserção de bye nesse ponto — mas qualquer asserção escrita
+ali mediria o cenário errado, e o alcance inclui `order("inscrito_em")`, a fila do
+teto de 20. É a família do harness antigo de `harnesses/`.
+
+**Caminho até o mês 2 do `bh2`: ABERTO**, reprovado na árvore final pelo Guardião
+de Regulamento com 9 atletas (ímpar, com bye e com W.O.): `AVANCAR_RODADA` →
+`{rodadas:[3,4], partidas:8}`. Esta onda não toca `todasResolvidas` nem
+`allCurrentValidated`, e o `AvancarParButton` vive **fora** do `map` que o filtro
+novo da `AdminEtapa` restringe — então o botão não pode ser escondido por ele.
+
+---
+
 ### 2026-11-21 — A tela para de cobrar placar de jogo já decidido
 
 *Construída em 20/11; o de acordo do Juliano veio em 21/11 ("pode"), e é esta

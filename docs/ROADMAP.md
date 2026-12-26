@@ -2624,9 +2624,18 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
 - **1.3q — 🟡 A TELA NÃO SABE QUE O MOTOR VAI RECUSAR: "Processar Rodada" com
   W.O. pendente na rodada anterior é CLIQUE MORTO.** Medido pelos dois lados pelo
   Guardião de Regulamento em 20/11/2026, na onda das telas.
-  O `bloqueado` de rodada par (`App.jsx:11683`) conta só as partidas
-  `validated && !calculado` da rodada anterior. A guarda do motor conta **também
-  as que têm `wo_tipo`** (`admin-action:1344`). Resultado medido: com um W.O. não
+  O `bloqueado` de rodada par conta só as partidas `validated && !calculado` da
+  rodada anterior. A guarda do motor conta **também as que têm `wo_tipo`**
+  (`admin-action:1342-1344`, duas consultas).
+  ⚠️ **E SÃO TRÊS CÓPIAS, não uma — localizadas em 21/11/2026** (a linha citada
+  aqui antes, `:11683`, já tinha envelhecido). Todas com a MESMA forma literal
+  `m.round === round - 1 && m.validated && !m.calculado && !m.rejeitado`:
+  **`App.jsx:1455`** (o redutor local, a trava de sequência do Cap. 05/08),
+  **`:11854`** (o `bloqueado` do resumo "Precisa de você") e **`:12166`** (o
+  `bloqueado` do card de processar). **O conserto é uma função só** — as três
+  trocadas por `faltaCalcular(m)`, que é exatamente o par de consultas do motor —
+  mais a frase que explica o bloqueio. Reproduza antes de acreditar:
+  `grep -n "m.round === round - 1 && m.validated" src/App.jsx` Resultado medido: com um W.O. não
   processado na r1, a tela **não** considera a r2 bloqueada e oferece "Processar
   Rodada 2"; o motor responde **409 "A rodada anterior ainda tem resultados sem
   calcular"**. **Nenhum número errado** — é botão que não funciona, e o
@@ -2689,15 +2698,153 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
 
   **E os TRÊS pontos que ainda fazem a pergunta pela metade**, varridos pelo
   Supervisor de Confiabilidade em 20/11/2026 para a próxima onda não os
-  redescobrir:
-  - **`App.jsx:7441`, o `pendencias:`** — conta `p1Submitted && p2Submitted &&
-    !validated && !rejeitado`, sem perguntar pelo W.O. É a mesma família do
-    `waitingVal`, que esta onda consertou.
-  - **`App.jsx:11268`, a lista de partidas com prazo por chave** — mantém a
-    rodada com W.O. como aberta. Já estava entre as sobras do guardião.
-  - **`App.jsx:9927`, o `pctValidado` do painel** — conta só `validated`. Aqui
-    pode ser certo: o nome dele é "validado", não "resolvido". Decidir, não
-    copiar o conserto do `val`.
+  redescobrir — ✅ **os três RESOLVIDOS em 21/11/2026**, na onda do "tem
+  resultado?", e os dois primeiros eram defeito de verdade:
+  - ✅ **`App.jsx:7441`, o `pendencias:`** — contava `p1Submitted && p2Submitted
+    && !validated && !rejeitado`, sem perguntar pelo W.O. **Consertado** com
+    `&& !temWo(m)`, asserção e mutação (M15). É um NÚMERO que o organizador lê:
+    a aba "Pend." pedia atenção para um jogo decidido e a página aberta não
+    tinha o que mostrar, porque ela já perguntava desde 20/11.
+  - ✅ **`App.jsx:11268`, a lista de partidas com prazo por chave** — era a
+    `AdminEtapa`, e **foi a tela em que o Juliano viu o defeito em 21/11/2026**:
+    o título dela é uma promessa de prazo ("Rodada 1 — Partida: até 15/11") com
+    o jogo de W.O. dentro. **Consertada** com `&& !temWo(m)` (M1).
+  - ✅ **`App.jsx:9927`, o `pctValidado` do painel** — a pergunta "decidir se
+    conta W.O." **não existe: ele é CÓDIGO MORTO.** Medido em 21/11/2026:
+    `grep -c pctValidado src/App.jsx` devolve **1** — a declaração, e nenhum
+    consumo. A barra que o organizador vê é a do `val`/`pct`, consertada em
+    20/11. **Nada a decidir; fica a dívida de REMOVER**, que é o conserto certo:
+    conta morta com nome de conta viva é o que faz a próxima pessoa concluir que
+    a barra está quebrada. Não removi na onda do dia porque remoção sem asserção
+    que prenda a ausência é mudança que ninguém guarda — vai com a próxima que
+    tocar o painel.
+
+- **1.3t — 🟡 `pctValidado` É CÓDIGO MORTO NO PAINEL (`App.jsx:10020`).**
+  Nascido do fechamento do 1.3s em 21/11/2026, e aqui para não se perder no corpo
+  daquele item. Uma declaração, zero consumo, e o nome dela promete exatamente a
+  conta que o organizador olha. **Conserto:** apagar as três linhas, com asserção
+  que prenda a ausência (`!/pctValidado/`), para não voltar.
+
+- **1.3u — ✅ DECIDIDO NÃO FAZER: o W.O. NÃO entra no feed da Comunidade nem na
+  mensagem de "resultados".** Varrido em 21/11/2026, na onda do "tem resultado?".
+  `App.jsx:13677` (feed) e `:4647` (categoria "resultados" do WhatsApp) filtram
+  `m.validated` e portanto não mostram W.O. **Não é defeito, é decisão**, e ela
+  não é minha de tomar sozinho em silêncio: o feed e a mensagem coletiva SAEM
+  para o grupo, e anunciar "Fabio venceu por W.O." expõe publicamente quem não
+  compareceu. O vB-01 Cap. 07 prevê aviso **formal e individual** no 1º
+  injustificado — não divulgação ao grupo. Se o Juliano quiser anunciar, é
+  decisão dele e vale escrever a frase com cuidado. **Registrado como decidido
+  para a próxima varredura não "consertar" por simetria.**
+
+- **1.3z — ⛔ DEFEITO DE MOTOR: O MOTOR SE CONTRADIZ SOZINHO NO DESEMPATE DE
+  CONFRONTO DIRETO QUANDO A PARTIDA TEM PLACAR *E* W.O.** Achado pelo Supervisor
+  de Regulamento em 21/11/2026, e **este é o único item desta rodada que NÃO é de
+  tela** — por isso fica registrado em vez de consertado numa onda só de front.
+  **A cadeia, e eu a reconferi abrindo o arquivo:**
+  - o `PROCESSAR_RODADA` **filtra** `.is("wo_tipo", null)` na varredura de placar
+    (`admin-action:1378`) e paga o W.O. pela varredura própria (`:1382`) ⇒ nos
+    **pontos**, o W.O. tem precedência, e está certo;
+  - mas o `confrontoDiretoDB` (`:549`) e o `saldoSetsB` (`:578`) filtram só
+    `rejeitado`, `!validado` e placar nulo — **nenhum dos dois olha `wo_tipo`**;
+  - e o `APLICAR_WO` **não limpa** `placar1/placar2/validado` ao gravar o W.O.
+    (medido na onda de 20/11), então **o placar sobrevive na linha**.
+  **Resultado medido por ele:** placar 1×3 para o Molina + W.O. culposo a favor do
+  Fabio → **o motor paga o Fabio** (saldo 2, V 1) e **o confronto direto credita o
+  Molina** (−1). O confronto direto é o **3º critério** de desempate nos **dois**
+  sistemas (vB-01 Cap. 09 e `cmpRankingDB` do A) ⇒ é critério que **reordena
+  ranking**, não cosmética.
+  **Não está vivo** (exige o estado `validado` + `wo_tipo`, que hoje não existe em
+  produção), e **não bloqueava a onda de tela** — mas desempate é a primeira linha
+  do mandato do Guardião de Regulamento e **isto não estava em item nenhum**: o
+  `ROADMAP:1939` fala de **cobertura de asserção** do desempate, não disto.
+  **Conserto, escolher um:** (a) o `APLICAR_WO` limpa `placar1/placar2/validado` ao
+  gravar `wo_tipo` — mais limpo, porque remove o estado ambíguo da origem, mas
+  **apaga dado que o organizador lançou**; ou (b) os dois desempates passam a
+  ignorar partida com `wo_tipo` — mais conservador, e espelha o que o
+  `PROCESSAR_RODADA` já faz. **Pede asserção com cenário de `validado`+W.O.
+  discordantes, exigindo que a ordem do ranking concorde com quem RECEBEU os
+  pontos, e mutação.** É mudança de MOTOR: as 8 duplas completas.
+
+- **1.3y — ⛔ O BANCO EM MEMÓRIA DISCORDA DO POSTGRES NO RAMO DE *UPDATE* DO
+  UPSERT — e isso FALSEIA cenário de bye e de fila.** Achado pelo Guardião de
+  Regulamento em 21/11/2026 enquanto perseguia a invariante do Cap. 05 numa
+  temporada completa. **Não é defeito do motor** — ele investigou até o fim e
+  provou que é artefato do INSTRUMENTO.
+  **A cadeia:** o `mirrorSazonal` (`admin-action:70`) faz `upsert` em
+  `circuito_atletas` **sem** `inscrito_em`. No Postgres o `ON CONFLICT DO UPDATE`
+  **não toca** coluna ausente; o banco em memória (`testes/banco-falso.mjs:496`,
+  `comPadroes` + `Object.assign`) aplica o DEFAULT **também no UPDATE**, e
+  **re-estampa `inscrito_em` com `now()`**. Efeito medido: a partir da 2ª
+  `PROCESSAR_RODADA` todo atleta parece "entrante tardio" diante do critério de
+  bye (`inscrito_em <= criado_em da escala`, `admin-action:1582`) e **ninguém**
+  fica elegível — a contabilidade fechava em 25 onde o Cap. 05 manda 26. Sonda
+  dele, instalada e revertida:
+  ```
+  round=1  escaladaEm=…30.384Z  candidatos=[atl-06]  -> bye pago
+  round=2  escaladaEm=…30.384Z  candidatos=[]        -> bye NÃO pago
+  ```
+  Reposto o `inscrito_em` original, fecha em **26** e o bye da rodada 2 é pago.
+  **Por que isto é grave e não é só curiosidade:** hoje nada passa verde por
+  engano, porque a bateria **não tem** asserção de bye em rodada par depois de a
+  ímpar ter sido processada. Mas **qualquer asserção escrita ali mediria o cenário
+  errado** — e contaminaria também o `order("inscrito_em")`, que é a fila do teto
+  de 20 (`admin-action:1100` e `:1116`). É a mesma família do harness antigo de
+  `harnesses/`: instrumento que discorda do real é pior que instrumento que falta.
+  **Conserto:** o `upsert` do banco falso deixar de aplicar DEFAULT no ramo de
+  UPDATE. É trabalho de infra de teste (Guardião de Confiabilidade / Curador), não
+  desta onda.
+  **A sonda, descrita aqui em vez de apontada** (o guardião a deixou em pasta de
+  sessão, que morre e levaria a prova): monte uma temporada Sistema B com número
+  ÍMPAR de atletas (9 bastam), rode `INICIAR_ETAPA`, imprima antes de cada
+  `PROCESSAR_RODADA` o `inscrito_em` de cada `circuito_atletas` e o `criado_em` da
+  escala, e compare. Na rodada 1 há candidato a bye; na 2, a lista vem **vazia**,
+  porque o `inscrito_em` de todos foi re-estampado com `now()` pelo upsert do
+  `mirrorSazonal`. Reponha o `inscrito_em` original antes de processar e a
+  contabilidade fecha em 26.
+
+- **1.3w — 🟡 DOIS ÚLTIMOS LUGARES DA PERGUNTA "TEM RESULTADO?", achados pelo
+  Supervisor de Confiabilidade em 21/11/2026 depois de dois agentes varrerem o
+  arquivo.** Nenhum dos dois afeta a temporada corrente; os dois são a mesma
+  forma da queixa do Juliano.
+  - **`App.jsx:4544`, o ARQUIVO DE TEMPORADAS ANTERIORES.** O filtro é
+    `arquivo.filter(r => r.validado && !r.rejeitado && r.placar1 != null)` — e
+    `placar1 != null` descarta **toda** partida decidida por W.O. Logo, virada a
+    temporada, o W.O. **desaparece do histórico** em silêncio. ⚠️ **Antes de
+    consertar há uma MEDIÇÃO a fazer**, e ela decide se dá: o registro arquivado
+    traz `wo_tipo`? O supervisor não verificou, e eu não vou afirmar que traz.
+    Conferir na tabela de histórico antes de escrever linha.
+  - **`App.jsx:13011`, a EXPORTAÇÃO DE DADOS DO ATLETA.** Manda
+    `validada: !!m.validated` com `placar: null`, ou seja declara `validada:false`
+    para um jogo que **tem** resultado. Risco baixo (o campo é informativo), mas é
+    a mesma forma, e é dado que sai do app.
+
+- **1.3x — 🟢 RISCOS COSMÉTICOS ACEITOS EM 21/11/2026, com data, para não
+  voltarem como descoberta.** Os três foram sabotados VERDES pelo Guardião de
+  Confiabilidade e julgados não-bloqueantes pelo Supervisor; **dois dos três
+  foram fechados na hora** porque custavam uma linha:
+  - ✅ a **cor e o fundo** da etiqueta de W.O. na `TabelaView` ganharam asserção
+    (mutações J e J2, vermelhas). Fechados porque **cor é mensagem**: texto
+    dizendo "W.O." com fundo terracota, que é a cor de jogo ativo, ainda mente —
+    e a cor é o que o Juliano viu.
+  - 🟢 **aberto, aceito:** a **borda** do `MatchCard` no ramo de W.O.
+    (`rgba(156,111,62,0.4)`) não tem asserção. Apagá-la não muda informação
+    nenhuma, só o contorno.
+  - 🟢 **aberto, aceito:** a troca de rótulo **"Decidido em" / "Validado em"** no
+    `AdminHistorico` não tem asserção. Trocar um pelo outro erra uma palavra, não
+    um dado.
+  *(E um MUTANTE EQUIVALENTE, registrado para a próxima rodada não o caçar: no
+  `seloDoAtleta`, trocar `meu > dele` por `>=` fica VERDE. Só difere em placar
+  empatado, que não existe em partida validada de tênis de mesa. Verde correto,
+  não furo.)*
+
+- **1.3v — 🟡 AS ESTATÍSTICAS DO ATLETA NÃO CONTAM O W.O. NA FORMA NEM NA
+  SEQUÊNCIA.** Medido em 21/11/2026. `App.jsx:8182`, `:8293`, `:8328`, `:8348` e
+  `:8366` montam forma, sequência e confrontos com `m.validated && m.calculado`.
+  O W.O. **conta** nos números do atleta (`vitorias`/`derrotas`/pontos, que o
+  motor grava), mas **não aparece** na lista de jogos dessas telas — então
+  "últimos 5" pode mostrar 4. **Nenhum número de competição errado**; é o retrato
+  que fica incompleto. **Conserto:** decidir se uma vitória por W.O. entra na
+  "forma" (eu diria que sim, com marca própria) e aplicar nos cinco pontos.
 
   ⚠️ **E A PERGUNTA QUE FICOU ABERTA NA REVISÃO ESTÁ MEDIDA: o caso É alcançável.**
   Eu e o supervisor deixamos em aberto se um W.O. pode coexistir com os dois

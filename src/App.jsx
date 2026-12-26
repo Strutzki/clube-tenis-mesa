@@ -1808,6 +1808,100 @@ function rotuloWo(m) {
   return "🏳️ W.O.";
 }
 
+// "Esta partida JÁ TEM RESULTADO" — ou seja, ela não vai mais ser jogada.
+// ⚠️ NASCEU DA QUEIXA DO JULIANO EM 21/11/2026, no dia seguinte à onda que tirou
+// o W.O. da fila de pendências: *"o jogo ainda aparece na tela como se fosse um
+// jogo que ainda devesse acontecer"*. E ele estava certo — a onda anterior
+// consertou a pergunta "esta partida está ATRASADA?" em catorze lugares, e eu
+// tratei o assunto como fechado. Mas havia uma SEGUNDA pergunta, feita em OUTROS
+// lugares, com a mesma metade faltando: "esta partida tem RESULTADO?". Ela era
+// escrita `m.validated` sozinho, e no Sistema B o W.O. nunca grava `validado`.
+// Consequência medida na produção (partida `m_1793527652296_rp78`, Fabio ×
+// Molina, `validado=false` · `calculado=true` · `wo_tipo=culposo`): a Tabela
+// imprimia a etiqueta "Em aberto" em terracota (a cor de jogo ativo), o cartão da
+// rodada imprimia "vs" no lugar do placar, e em "Meus jogos" a partida não
+// aparecia NEM em aberto NEM em disputados — o Fabio ganhou 2 pontos e não tinha
+// onde ver isso.
+// A lição é a mesma de sempre nesta casa, e é por isso que ela está escrita aqui:
+// consertar catorze pontos de UMA pergunta não conserta a OUTRA pergunta. O que
+// fecha é varrer a FORMA (`m.validated` sozinho), não a lista de telas.
+function temResultado(m) {
+  return !!m.validated || temWo(m);
+}
+
+// Quem o W.O. deu por vencedor — ou `null` quando não há vencedor nenhum.
+// Derivado, não enumerado: o `duplo_culposo` tem os dois ids nulos DE PROPÓSITO
+// (vB-01 Cap. 07, linha "ambos injustificados": 0 e 0), então ele cai no `null`
+// sozinho, sem ramo próprio para alguém esquecer de atualizar.
+//
+// ⚠️ ELE NÃO DEVOLVE PLACAR, E ISSO É DECISÃO DE REGULAMENTO, NÃO DE TELA.
+// O Juliano pediu "3 × 0". O vB-01 Cap. 07 dá PONTOS e não dá sets: injustificado
+// 0/2, justificado 1/2.
+// ⛔ O CORPUS DIZ "3×0" EM DOIS LUGARES, e isto está aqui porque um parecer
+// afirmou "zero ocorrências" e eu repeti sem reabrir os arquivos — regra 6, pega
+// pelo Supervisor de Regulamento em 21/11/2026. São
+// `REGULAMENTO_TENIS_DE_MESA_v03-12.md:167` e `v03-13.md:216`, no **Cap. 08 —
+// Registro do Placar**: "Placar em sets — ex: 3×1 ou 3×0". É o placar que o atleta
+// REGISTRA de uma partida JOGADA. Ou seja: a única vez que o corpus fala 3×0 é no
+// registro de jogo disputado, nunca no Cap. 07, que é o do W.O. A conclusão não
+// muda — fica mais forte —, mas o fato citado tinha de estar certo.
+// Medido no motor: `saldoSetsB` (`admin-action:578-580`) descarta a partida já na
+// PRIMEIRA guarda, `!m.validado`, e no Sistema B o W.O. nunca grava `validado`.
+// Logo gravar 3×0 em `placar1/placar2` não mudaria NEM o desempate: para valer
+// seria preciso gravar `validado: true` junto, e aí a partida entraria no 5º
+// critério do Cap. 09 — de um regulamento com 11 aceites (medidos em 21/11/2026:
+// `select versao_regulamento, count(*) from circuito_atletas group by 1` →
+// `bh2`/`vB-01` = 11; eram 3 em 12/10, que é o número que o CLAUDE.md registra).
+// Isso pede vB-02 com aviso prévio e re-aceite (regra 7). Enquanto não houver,
+// a tela diz QUEM ganhou e POR QUE, sem inventar um número.
+function vencedorPorWo(m) {
+  // ⛔ `|| m.rejeitado` — O VENCEDOR FANTASMA DA RODADA ANULADA. Medido pelo
+  // Guardião de Regulamento em 21/11/2026, rodando o motor, e ele REFUTOU a
+  // premissa com que eu tinha mandado a onda para revisão (eu disse que os
+  // consertos eram inertes no Sistema A; não são).
+  // A cadeia: no Sistema A o W.O. justificado ANULA a rodada (v03-13 Cap. 07,
+  // "Rodada anulada. Nenhum perde pontos") e o motor acerta — `PROCESSAR_RODADA`
+  // devolve `processadas: 0` e ninguém pontua. Mas o ramo `justificado` do
+  // `APLICAR_WO` (`admin-action:2490`) grava só `rejeitado`, `motivo_rejeicao` e
+  // `wo_tipo` — **não limpa o `wo_beneficiario_id`**. Então na correção
+  // culposo → justificado (fluxo suportado, 200 no motor) o beneficiário SOBRA na
+  // linha, e três telas desta onda passavam a anunciar vencedor numa rodada que o
+  // regulamento anulou: o selo do atleta dava V/D, o histórico coroava, e o
+  // cartão imprimia "🏆 Venceu por W.O.".
+  // Não estava vivo: medido na produção, `bh` tem ZERO partidas com `wo_tipo`
+  // (as 7 anulações antigas têm `rejeitado=true` com `wo_tipo=null`, de antes de
+  // o campo ser gravado) e o `bh2` é Sistema B, onde o justificado não rejeita e
+  // o beneficiário é legítimo (1/2, vB-01 Cap. 07). O defeito morava a UM
+  // circuito Sistema A de distância.
+  if (!temWo(m) || m.rejeitado) return null;
+  return m.woBeneficiarioId || null;
+}
+
+// O selo V / D / — de uma partida, do ponto de vista de UM atleta.
+// ⛔ ESTA FUNÇÃO EXISTE POR CAUSA DE UMA MEDIÇÃO DO GUARDIÃO DE CONFIABILIDADE
+// em 21/11/2026, e a lição é a do ROADMAP 1.3s: minha asserção prendia a linha
+// que CONSOME o resultado (`{semVencedor ? "—" : venci ? "V" : "D"}`) e não a
+// que o CALCULA. Ele trocou o `===` por `!==` dentro do cálculo e a bateria
+// ficou VERDE — com quem GANHOU por W.O. vendo "D" em "Já disputados", numa tela
+// que o atleta consulta. Trocou também `porWo && !idVencedorWo` por `false`, e o
+// duplo culposo voltava a marcar V ou D. Duas sabotagens, duas verdes.
+// O conserto não é mais uma asserção de texto: é tirar a decisão de dentro do
+// componente e trazê-la para uma função PURA que a bateria EXECUTA — as quatro
+// condições do CLAUDE.md (pura, fecha só sobre `temWo`/`vencedorPorWo`, ancorada
+// em declaração de topo, nada estubado). Asserção de texto prova que a linha
+// existe; asserção executada prova que a conta acerta.
+function seloDoAtleta(m, atletaId) {
+  if (temWo(m)) {
+    const vencedor = vencedorPorWo(m);
+    if (!vencedor) return "—";            // duplo culposo: ninguém venceu (Cap. 07)
+    return vencedor === atletaId ? "V" : "D";
+  }
+  const souP1 = m.p1Id === atletaId;
+  const meu = souP1 ? m.score1 : m.score2;
+  const dele = souP1 ? m.score2 : m.score1;
+  return meu > dele ? "V" : "D";
+}
+
 // ── LOGIN SCREEN ─────────────────────────────────────────────────────────────
 function LoginScreen({ onLogin, onAthleteLogin, onVisitante, athletes, onInscricao, onOrganizadorLogin, regulamentoVersao, sistemaAtivo }) {
   const [mode, setMode] = useState("select"); // select | admin | athlete | inscricao | regulamento | organizador
@@ -4335,7 +4429,11 @@ function AdminHistorico({ state }) {
     finally { setCarregandoArq(false); }
   }
 
-  const validadas = state.matches.filter(m => m.validated);
+  // `temResultado` e não `m.validated`: a partida decidida por W.O. não existia
+  // no histórico — nem na lista, nem nos três contadores do topo. O organizador
+  // tinha um jogo a menos no "total de partidas" da temporada, e ia procurar o
+  // Fabio × Molina de 16/11 num histórico que jurava que ele nunca aconteceu.
+  const validadas = state.matches.filter(temResultado);
   const rodadas = [...new Set(validadas.map(m => m.round))].sort((a,b) => a-b);
 
   const filtradas = validadas.filter(m => {
@@ -4403,12 +4501,20 @@ function AdminHistorico({ state }) {
             {partidasRodada.map(m => {
               const p1 = state.athletes.find(a=>a.id===m.p1Id);
               const p2 = state.athletes.find(a=>a.id===m.p2Id);
-              const p1venceu = m.score1 > m.score2;
+              // Vencedor por W.O.: sem isto `m.score1 > m.score2` com os dois
+              // placares nulos dá FALSO, e o histórico coroaria o FALTOSO com o
+              // troféu — o erro silencioso mais grave desta varredura, porque
+              // sai certo na aritmética do ranking e errado na tela.
+              const porWo = temWo(m);
+              const idVencedorWo = vencedorPorWo(m);
+              const p1venceu = porWo ? idVencedorWo === m.p1Id : m.score1 > m.score2;
+              const p2venceu = porWo ? idVencedorWo === m.p2Id : m.score2 > m.score1;
               return (
-                <Card key={m.id} style={{marginBottom:8,border:"1px solid rgba(74,222,128,0.1)"}}>
+                <Card key={m.id} style={{marginBottom:8,border:porWo?"1px solid rgba(156,111,62,0.25)":"1px solid rgba(74,222,128,0.1)"}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
                     <Badge label={`Rodada ${m.round}`} color="#9C6F3E"/>
                     {m.validated && <Badge label={m.validadoPorAdmin ? "✓ Admin aprovou" : (m.validadoAutomatico ? "⚡ Auto-validado" : "✓ Validado")} color="#6a9d7a"/>}
+                    {!m.validated && porWo && <Badge label={rotuloWo(m)} color="#9C6F3E"/>}
                   </div>
                   <div style={{display:"flex",alignItems:"center",gap:6}}>
                     <div style={{flex:1}}>
@@ -4420,15 +4526,24 @@ function AdminHistorico({ state }) {
                     </div>
                     <div style={{display:"flex",flexDirection:"column",alignItems:"center",flexShrink:0}}>
                       <div style={{background:"#1C2B27",borderRadius:10,padding:"8px 14px",textAlign:"center",minWidth:64}}>
-                        <div style={{fontSize:20,fontWeight:800,color:"#fff",letterSpacing:2}}>{m.score1}<span style={{color:"#4a5d56",fontSize:14}}> × </span>{m.score2}</div>
-                        <div style={{fontSize:9,color:"#7d9188",marginTop:1}}>sets</div>
+                        {/* Sem sets, e de propósito: o vB-01 Cap. 07 dá PONTOS no
+                            W.O. (0/2 injustificado, 1/2 justificado) e não dá
+                            sets, e o `saldoSetsB` do motor ignora partida sem
+                            placar. Escrever "3 × 0" aqui seria inventar um
+                            número que o desempate do ranking não reconhece. */}
+                        <div style={{fontSize:porWo?14:20,fontWeight:800,color:porWo?"#9C6F3E":"#fff",letterSpacing:porWo?1:2}}>
+                          {porWo ? "W.O." : <>{m.score1}<span style={{color:"#4a5d56",fontSize:14}}> × </span>{m.score2}</>}
+                        </div>
+                        <div style={{fontSize:9,color:"#7d9188",marginTop:1}}>{porWo ? "sem sets" : "sets"}</div>
                       </div>
                       {m.adminAprovadoEm && (
-                        <div style={{fontSize:9,color:"#4a5d56",marginTop:3,textAlign:"center",whiteSpace:"nowrap"}}>Validado em {new Date(m.adminAprovadoEm).toLocaleDateString("pt-BR")}</div>
+                        <div style={{fontSize:9,color:"#4a5d56",marginTop:3,textAlign:"center",whiteSpace:"nowrap"}}>{porWo ? "Decidido em" : "Validado em"} {new Date(m.adminAprovadoEm).toLocaleDateString("pt-BR")}</div>
                       )}
                     </div>
                     <div style={{flex:1,textAlign:"right"}}>
-                      <div style={{fontSize:13,fontWeight:700,color:!p1venceu?"#6a9d7a":"#F0EAE0"}}>{!p1venceu?"🏆 ":""}{p2?.name}</div>
+                      {/* `p2venceu` e não `!p1venceu`: no `duplo_culposo` NINGUÉM
+                          venceu, e a negação coroaria o p2 com o troféu. */}
+                      <div style={{fontSize:13,fontWeight:700,color:p2venceu?"#6a9d7a":"#F0EAE0"}}>{p2venceu?"🏆 ":""}{p2?.name}</div>
                       <div style={{fontSize:10,color:"#7d9188"}}>{pontuacaoDoAtleta(p2).rotulo}: {pontuacaoDoAtleta(p2).valor}</div>
                       {m.p2SubAt && (
                         <div style={{fontSize:9,color:"#4a5d56",marginTop:1}}>Lançado em {new Date(m.p2SubAt).toLocaleDateString("pt-BR")}</div>
@@ -7461,7 +7576,14 @@ export default function App() {
   // validação + solicitações de W.O. em aberto.
   const adminBadges = isAdmin ? {
     inscricoes: state.athletes.filter(a => a.status === "pendente").length,
-    pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado).length
+    // `!temWo(m)`: o número da aba "Pend." é o GÊMEO do `waitingVal`, consertado
+    // em 20/11/2026 — e este ficou. Ele morde no estado que o próprio motor
+    // documenta: os dois atletas enviam placar, o organizador descobre que
+    // alguém não jogou e aplica o W.O. Aí a aba pede atenção para um jogo
+    // decidido, e o organizador abre "Pendências" e não encontra nada — porque
+    // a página de Pendências JÁ pergunta pelo W.O. desde ontem. Estava na lista
+    // que o Supervisor de Confiabilidade deixou no ROADMAP 1.3s (`:7441`).
+    pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m)).length
       + (state.solicitacoesWo?.filter(s => s.status === "pendente").length || 0),
     // "Msgs" = mensagens (todas as categorias) ainda não enviadas neste par mensal.
     // Só conta quando o histórico está carregado: contar contra histórico vazio
@@ -11306,8 +11428,16 @@ function AdminEtapa({ state, dispatch }) {
         return (
           <div key={k.id}>
             {rodabertas.map(rodNum => {
+              // ⚠️ `!temWo(m)` — ESTA É A LISTA QUE O JULIANO ESTAVA OLHANDO.
+              // O título dela é uma PROMESSA DE PRAZO: "Rodada N — Partida: até
+              // 15/11". O jogo decidido por W.O. caía aqui (não é `validated`
+              // nem `rejeitado`), então a rodada 1 do bh2, já processada,
+              // aparecia como rodada aberta com prazo, com um único jogo dentro
+              // — exatamente "um jogo que ainda devesse acontecer".
+              // Quando a rodada inteira está resolvida a seção some, que é o
+              // comportamento que ela já tinha para rodada 100% validada.
               const partidas = state.matches.filter(m =>
-                m.keyId === k.id && m.round === rodNum && !m.validated && !m.rejeitado
+                m.keyId === k.id && m.round === rodNum && !m.validated && !m.rejeitado && !temWo(m)
               );
               if (partidas.length === 0) return null;
               const prazo = partidas[0]?.deadline
@@ -12319,14 +12449,35 @@ function H2HBadge({ state, idA, idB, excludeMatchId }) {
 function MatchCard({ m, state, admin=false, currentAthleteId }) {
   const p1 = state.athletes.find(a=>a.id===m.p1Id);
   const p2 = state.athletes.find(a=>a.id===m.p2Id);
-  const winner = m.validated ? (m.score1 > m.score2 ? p1 : p2) : null;
-  const p1Ganhou = m.validated && m.score1 > m.score2;
-  const p2Ganhou = m.validated && m.score2 > m.score1;
+  // ⛔ `decididoPorPlacar` E NÃO `m.validated`: O W.O. TEM PRECEDÊNCIA SOBRE
+  // PLACAR SOBRANTE. O estado `validado` **e** `wo_tipo` é alcançável — o
+  // organizador valida o placar e depois descobre que alguém não jogou; o
+  // `APLICAR_WO` do motor só trava em `calculado`, não confere nem limpa o
+  // `validado` (medido pelo Supervisor de Confiabilidade em 21/11/2026, em
+  // `admin-action:2340`), e o próprio comentário da `faltaCalcular` documenta o
+  // estado. Hoje o cartão não o vê porque a lista que o renderiza já exclui
+  // `validated` — ou seja, a proteção era do CHAMADOR, não dele.
+  // Sem esta conta o cartão imprimiria "🏆 Vencedor" (pelo placar) **e**
+  // "🏆 Venceu por W.O." ao mesmo tempo, podendo apontar pessoas DIFERENTES. E a
+  // precedência não é escolha de tela: é o que o motor faz no `PROCESSAR_RODADA`,
+  // e é o que a `seloDoAtleta` e o histórico já fazem. O cartão era a exceção.
+  const decididoPorPlacar = !!m.validated && !temWo(m);
+  const winner = decididoPorPlacar ? (m.score1 > m.score2 ? p1 : p2) : null;
+  const p1Ganhou = decididoPorPlacar && m.score1 > m.score2;
+  const p2Ganhou = decididoPorPlacar && m.score2 > m.score1;
+  // O W.O. também tem vencedor, e o cartão tinha de dizer QUEM — não só que
+  // houve W.O. Sem isto o meio do cartão imprimia "vs", que é o símbolo de jogo
+  // por acontecer, logo abaixo de uma etiqueta que dizia "🏳️ W.O.": a etiqueta
+  // certa e o corpo do cartão contando a história contrária.
+  const idVencedorWo = vencedorPorWo(m);
+  const vencedorWo = idVencedorWo ? state.athletes.find(a=>a.id===idVencedorWo) : null;
+  const p1GanhouWo = !!idVencedorWo && m.p1Id === idVencedorWo;
+  const p2GanhouWo = !!idVencedorWo && m.p2Id === idVencedorWo;
   return (
-    <Card style={{border: m.validated ? `1px solid ${T.verde2}33` : m.rejeitado ? `1px solid ${T.vermelho}33` : `1px solid ${T.bordaSuave}`}}>
+    <Card style={{border: m.validated ? `1px solid ${T.verde2}33` : temWo(m) ? `1px solid rgba(156,111,62,0.4)` : m.rejeitado ? `1px solid ${T.vermelho}33` : `1px solid ${T.bordaSuave}`}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
         <span style={{fontFamily:T.mono,fontSize:10,color:T.cinza,letterSpacing:1.5,textTransform:"uppercase"}}>Rodada {m.round}</span>
-        {m.validated && (
+        {decididoPorPlacar && (
           <span style={{fontFamily:T.mono,fontSize:9,fontWeight:700,color: m.imputadoPeloAdmin ? T.vermelho : T.verde2,letterSpacing:0.8,textTransform:"uppercase"}}>
             {m.imputadoPeloAdmin ? "⚠️ Imputado pelo admin" : `✓ ${m.validadoPorAdmin ? "Admin aprovou" : "Validado"}`}
           </span>
@@ -12339,7 +12490,11 @@ function MatchCard({ m, state, admin=false, currentAthleteId }) {
             `rejeitado`) e o cartão imprimia "Partida: ⚠️ Vencido há 5d" num
             jogo encerrado e já processado — cobrando um placar que nunca vai
             existir. O ramo próprio abaixo diz o que de fato aconteceu. */}
-        {!m.validated && !m.rejeitado && temWo(m) && (
+        {/* ⚠️ Em 20/11/2026 esta guarda era `!m.validated && !m.rejeitado &&
+            temWo(m)`. O `!m.validated` SAIU em 21/11: com placar validado E W.O.,
+            o cartão mostrava "✓ Validado" e escondia o W.O. — exatamente ao
+            contrário da precedência que o motor aplica. */}
+        {!m.rejeitado && temWo(m) && (
           <span style={{fontFamily:T.mono,fontSize:9,fontWeight:700,color:"#9C6F3E",letterSpacing:0.8,textTransform:"uppercase"}}>{rotuloWo(m)}</span>
         )}
         {!m.validated && !m.rejeitado && !temWo(m) && (() => {
@@ -12355,24 +12510,35 @@ function MatchCard({ m, state, admin=false, currentAthleteId }) {
       )}
 
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
-        <span style={{fontFamily:T.serif,fontSize:17,lineHeight:1.15,color: p1Ganhou ? T.verde2 : T.offwhite,flex:1}}>
+        <span style={{fontFamily:T.serif,fontSize:17,lineHeight:1.15,color: p1Ganhou ? T.verde2 : p1GanhouWo ? "#9C6F3E" : T.offwhite,flex:1}}>
           {nomeExibicao(p1)}
         </span>
-        {m.validated
+        {temWo(m)
+          ? <div style={{background:T.verde,borderRadius:9,padding:"7px 14px",fontFamily:T.mono,fontSize:10,fontWeight:700,color:"#9C6F3E",letterSpacing:0.5,minWidth:58,textAlign:"center"}}>W.O.</div>
+          : m.validated
           ? <div style={{background:T.verde,borderRadius:9,padding:"7px 14px",fontFamily:T.serif,fontSize:19,color:T.offwhite,minWidth:58,textAlign:"center"}}>
               {m.score1}<span style={{color:T.cinza,fontSize:14}}> – </span>{m.score2}
             </div>
           : <div style={{background:T.verde,borderRadius:9,padding:"7px 14px",fontFamily:T.mono,fontSize:11,fontWeight:700,color:T.cinza}}>vs</div>
         }
-        <span style={{fontFamily:T.serif,fontSize:17,lineHeight:1.15,color: p2Ganhou ? T.verde2 : T.offwhite,flex:1,textAlign:"right"}}>
+        <span style={{fontFamily:T.serif,fontSize:17,lineHeight:1.15,color: p2Ganhou ? T.verde2 : p2GanhouWo ? "#9C6F3E" : T.offwhite,flex:1,textAlign:"right"}}>
           {nomeExibicao(p2)}
         </span>
       </div>
 
-      {m.validated && (
+      {decididoPorPlacar && (
         <div style={{display:"flex",alignItems:"baseline",gap:6,marginTop:10}}>
           <span style={{fontFamily:T.mono,fontSize:9,color:T.cinza,letterSpacing:1,textTransform:"uppercase"}}>🏆 Vencedor</span>
           <span style={{fontFamily:T.serif,fontSize:14,color:T.verde2}}>{nomeExibicao(winner)}</span>
+        </div>
+      )}
+
+      {/* O vencedor por W.O., dito com a razão. O `duplo_culposo` não entra aqui
+          porque não tem vencedor — a etiqueta dele já diz "os dois faltaram". */}
+      {vencedorWo && (
+        <div style={{display:"flex",alignItems:"baseline",gap:6,marginTop:10}}>
+          <span style={{fontFamily:T.mono,fontSize:9,color:T.cinza,letterSpacing:1,textTransform:"uppercase"}}>🏆 Venceu por W.O.</span>
+          <span style={{fontFamily:T.serif,fontSize:14,color:"#9C6F3E"}}>{nomeExibicao(vencedorWo)}</span>
         </div>
       )}
 
@@ -13035,7 +13201,17 @@ function AthleteGames({ state, dispatch, athlete }) {
   // placar num jogo que o organizador já decidiu. O placar que chegasse ali ficava
   // inerte no motor (o W.O. manda), então era oferta de uma ação sem efeito.
   const open = myMatches.filter(m => !m.validated && !m.rejeitado && !temWo(m));
-  const done = myMatches.filter(m => m.validated);
+  // ⚠️ `temResultado` NO LUGAR DE `m.validated`: a partida decidida por W.O.
+  // saía de "em aberto" (conserto de 20/11) e NÃO entrava em "Já disputados" —
+  // ela desaparecia da tela do atleta. O Fabio ganhou 2 pontos por W.O. do
+  // Molina em 16/11/2026, e não tinha onde ver isso: a POSIÇÃO dele subiu no
+  // cabeçalho desta mesma tela, e a partida que explica a subida não existia em
+  // lugar nenhum. Some o jogo, fica o efeito do jogo — que é a forma mais
+  // eficiente de o atleta achar que o app errou.
+  // (Isto o Juliano NÃO viu; achei varrendo a forma `m.validated` sozinho,
+  // depois que a queixa dele provou que a varredura de catorze telas da onda
+  // anterior tinha respondido a OUTRA pergunta.)
+  const done = myMatches.filter(temResultado);
 
   // Dados do atleta para o cabeçalho editorial
   const eu = state.athletes.find(a => a.id === athlete.id) || {};
@@ -13167,16 +13343,25 @@ function AthleteGames({ state, dispatch, athlete }) {
           const adversario = state.athletes.find(a => a.id === (souP1 ? m.p2Id : m.p1Id));
           const meuScore = souP1 ? m.score1 : m.score2;
           const scoreAdv = souP1 ? m.score2 : m.score1;
-          const venci = meuScore > scoreAdv;
+          // Partida de W.O. NÃO TEM PLACAR, de propósito: o vB-01 Cap. 07 dá
+          // pontos (0/2 no injustificado, 1/2 no justificado) e não dá sets.
+          // Sem este ramo a linha imprimiria "undefined–undefined" e um "D"
+          // para quem GANHOU — porque `undefined > undefined` é falso.
+          const porWo = temWo(m);
+          // O selo sai da `seloDoAtleta`, função pura que a bateria EXECUTA —
+          // porque as duas contas que viviam aqui foram sabotadas VERDES.
+          const selo = seloDoAtleta(m, athlete.id);
+          const venci = selo === "V";
+          const rotuloPlacar = porWo ? "W.O." : `${meuScore}–${scoreAdv}`;
           return (
             <div key={m.id} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 0",borderTop:`1px solid ${T.bordaSuave}`}}>
               <span style={{fontFamily:T.mono,fontSize:9,color:T.cinza,width:20,flexShrink:0}}>R{m.round}</span>
               <Avatar athlete={adversario} size={32} fontSize={13}/>
               <span style={{flex:1,fontSize:14,color:T.offwhite,minWidth:0,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{nomeExibicao(adversario)}</span>
-              <span style={{fontFamily:T.mono,fontSize:13,color:"rgba(240,234,224,0.85)"}}>{meuScore}–{scoreAdv}</span>
+              <span style={{fontFamily:T.mono,fontSize:porWo?10:13,fontWeight:porWo?700:400,letterSpacing:porWo?0.5:0,color:porWo?"#9C6F3E":"rgba(240,234,224,0.85)"}}>{rotuloPlacar}</span>
               <span style={{width:24,height:24,borderRadius:7,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:T.mono,fontWeight:700,fontSize:12,flexShrink:0,
                 background: venci ? T.terracota : "rgba(240,234,224,0.12)", color: venci ? T.offwhite : "rgba(240,234,224,0.7)"}}>
-                {venci ? "V" : "D"}
+                {selo}
               </span>
             </div>
           );
@@ -13511,14 +13696,42 @@ function TabelaView({ state, athlete }) {
               const p1 = state.athletes.find(a=>a.id===m.p1Id);
               const p2 = state.athletes.find(a=>a.id===m.p2Id);
               if (!p1 || !p2) return null;
-              const done = m.validated;
+              // ⛔ `&& !temWo(m)` — A ÚLTIMA INSTÂNCIA, e ela escapou de TRÊS
+              // varreduras: minha, do Guardião de Confiabilidade e do Guardião de
+              // Regulamento. Achada pelo Supervisor de Regulamento em 21/11/2026,
+              // e é a MESMA conta `decididoPorPlacar` do `MatchCard` — aqui eu
+              // tinha deixado `m.validated` sozinho, que é a FORMA que esta onda
+              // existe para varrer, DUAS LINHAS acima do `idVencedorWo` que ela
+              // acrescentou.
+              // O que ele mediu, no estado `validado` + W.O. (alcançável, e o
+              // ROADMAP 1.3v o declara real): placar 1×3 para o Molina e W.O.
+              // culposo a favor do Fabio → o motor paga o FABIO (saldo 2, V 1) e
+              // esta tabela mostrava o MOLINA como vencedor, com o placar 1–3 e
+              // SEM a etiqueta "W.O.". O `perdeuWo` novo era inalcançável aqui,
+              // porque o `done` curto-circuita o ternário de cor.
+              // ⚠️ E A IRONIA, que é a lição de método: eu blindei o `MatchCard`
+              // para um estado que o CHAMADOR dele já exclui, e deixei em aberto a
+              // instância ALCANÇÁVEL — nesta tela, que o VISITANTE vê, porque ela
+              // renderiza TODAS as partidas da rodada. Blindar o inalcançável e
+              // deixar o alcançável é o que acontece quando se varre por tela e
+              // não por forma. De novo.
+              const done = m.validated && !temWo(m);
               const you = m.p1Id === athlete.id || m.p2Id === athlete.id;
               const aWin = done && m.score1 > m.score2;
+              // ⚠️ A ETIQUETA QUE O JULIANO VIU EM 21/11/2026. Ela era
+              // `m.rejeitado ? "W.O." : "Em aberto"` — e acertava no Sistema A
+              // por acidente, porque lá o W.O. sai gravando `rejeitado`. No
+              // Sistema B não sai, então o jogo decidido caía no `else` e esta
+              // tela imprimia "Em aberto" em TERRACOTA, que é a cor de jogo
+              // ativo. O cabeçalho da rodada, logo acima, já dizia "Realizada":
+              // a mesma tela se contradizendo a dois centímetros de distância.
+              const idVencedorWo = vencedorPorWo(m);
+              const perdeuWo = (p) => !!idVencedorWo && !!p && p.id !== idVencedorWo;
               const linhaJogador = (p, ganhou, score) => (
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
                   <span style={{display:"flex",alignItems:"center",gap:8,minWidth:0,flex:1}}>
                     <Avatar athlete={p} size={26} fontSize={11}/>
-                    <span style={{fontSize:13,color: done ? (ganhou?T.offwhite:"rgba(240,234,224,0.5)") : T.offwhite,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{nomeExibicao(p)}</span>
+                    <span style={{fontSize:13,color: done ? (ganhou?T.offwhite:"rgba(240,234,224,0.5)") : perdeuWo(p) ? "rgba(240,234,224,0.5)" : T.offwhite,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{nomeExibicao(p)}</span>
                   </span>
                   {done && <span style={{fontFamily:T.serif,fontSize:18,lineHeight:1,color:ganhou?T.terracota:"rgba(240,234,224,0.5)",flexShrink:0}}>{score}</span>}
                 </div>
@@ -13538,11 +13751,11 @@ function TabelaView({ state, athlete }) {
                     <span style={{
                       fontFamily:T.mono,fontSize:8,letterSpacing:1,textTransform:"uppercase",whiteSpace:"nowrap",flexShrink:0,
                       padding:"6px 9px",borderRadius:16,
-                      color: m.rejeitado ? T.vermelho : T.offwhite,
-                      background: m.rejeitado ? "transparent" : T.terracota,
-                      border: m.rejeitado ? `1px solid ${T.vermelho}55` : "none",
+                      color: temWo(m) ? "#9C6F3E" : m.rejeitado ? T.vermelho : T.offwhite,
+                      background: (temWo(m) || m.rejeitado) ? "transparent" : T.terracota,
+                      border: temWo(m) ? `1px solid rgba(156,111,62,0.5)` : m.rejeitado ? `1px solid ${T.vermelho}55` : "none",
                     }}>
-                      {m.rejeitado ? "W.O." : "Em aberto"}
+                      {temWo(m) || m.rejeitado ? "W.O." : "Em aberto"}
                     </span>
                   )}
                 </div>

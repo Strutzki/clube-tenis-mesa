@@ -5,6 +5,60 @@ Formato: **data — o quê** (versão do edge/regulamento, notas).
 
 ---
 
+### 2026-12-25 (b) — A regra "partida em aberto" passa a existir uma vez só
+
+**App só** (`9c987fb` + `01438d7`). **Nenhuma Edge Function muda.** **Nenhuma migração.**
+**Nenhuma tela muda** — mudança inerte, provada.
+Pacote: `index-TohX92k_.js` → **`index-dL-lU6G5.js`** (medido com `curl -sL`).
+
+**O que era:** a regra `!m.validated && !m.rejeitado && !temWo(m)` estava copiada à
+mão em **16** lugares do `App.jsx` — 13 na forma direta e **3 disfarçadas** (o
+lembrete de prazo, com a regra partida em duas linhas; o portão de gerar a rodada
+nova, `allCurrentValidated`, e a Tabela pública, `todasResolvidas`, na forma
+negada). A onda do W.O. (15/11 a 21/11) precisou achar todas, e três varreduras
+seguidas deixaram uma para trás. Agora todas chamam `partidaEmAberto(m)` /
+`!partidaEmAberto(m)` (nasceu como `pendenteNaEtapa` na subida anterior).
+⚠️ **A primeira versão (`9c987fb`) afirmava no comentário ser "a ÚNICA cópia" e não
+era**: eu tinha buscado só a forma direta. O Guardião de Regulamento achou as 3
+disfarçadas; `01438d7` as trocou e corrigiu o comentário.
+
+**Prova de que nada mudou:** as 13 expressões diretas, extraídas do fonte antes e
+depois, em **14.742** combinações de estado → **0 divergências** (o mesmo
+verificador acusa 2.368 contra uma cópia sabotada); as 3 disfarçadas, **4.095**
+casos → **0** (588 contra sabotada). Os scripts ficaram no scratchpad da sessão.
+**Bateria:** 18 seções, **2315 asserções, 0 falhas**; build OK. Travas novas: a
+forma direta aparece **1×** no app (na função) e a negada **0×**; 18 pontos de
+chamada. **Mutação:** 12 sabotagens (8 minhas, 4 do Supervisor de Regulamento),
+12 vermelhas — inclusive cópias à mão **corretas**, direta e negada.
+**Vereditos:** `guardiao-confiabilidade` GO → `supervisor-confiabilidade`
+**APROVADO** (em `9c987fb` e de novo em `01438d7`); `guardiao-regulamento`
+GO-com-condições (as 3 cópias) → atendidas → GO → `supervisor-regulamento`
+**APROVADO**. O guardião afirmou que o portão da rodada nova não tinha asserção —
+tinha (N1), e ela ficou vermelha quando o texto mudou: medição desmentindo leitura.
+**Smoke:** pacote trocado; app carrega (admin, BH), aba Etapa com o aviso, console
+**0 erros**.
+**Rollback:** `git revert --no-edit 01438d7 9c987fb && git push origin main`.
+
+**Defeitos ANTIGOS achados nesta revisão, para a próxima onda (mudam tela):**
+1. **`emRisco`** (`saudeDaRodada`, ~`App.jsx:10155`, desde `c0b2020`, 03/08/2026):
+   exclui só o W.O.; partida **validada ou anulada** com prazo vencido conta como
+   "🔥 em risco" **para sempre**, contradizendo o `partidasEmRisco` do mesmo painel.
+   O comentário da `partidaEmAberto` hoje o chama de "outra pergunta" — corrigir
+   junto. Asserções exigidas: validada vencida → 0, anulada vencida → 0, em aberto
+   vencida → 1, com "hoje" fixo; mutação voltando ao `if (temWo(m))`.
+2. **`pctValidado`** (~`:10106`): conta só `validated` — nunca 100% com W.O.
+3. **`val`** da barra do `saudeDaRodada` (~`:10151`): não conta a anulada —
+   trava abaixo de 100% com W.O. justificado no Sistema A. **Decisão do Juliano
+   pendente:** a anulada sai do total ou conta como resolvida? As duas barras têm
+   de dar a mesma resposta.
+4. Lacuna: ninguém comparou o portão do front (`naoResolvidos`/`allCurrentValidated`)
+   com a guarda do motor no `PROCESSAR_RODADA`/`AVANCAR_RODADA`.
+**Observação, sem relação com esta subida:** abrir o Início do admin pede PIN logo
+de cara — o cartão "Despachos do dia" se carrega sozinho (`App.jsx:9795`) por um
+caminho que o app trata como escrita. Existe desde 05/09/2026.
+
+---
+
 ### 2026-12-25 — A aba Etapa vazia passa a dizer que está vazia
 
 **App só** (`3ccb8af` + `5a87b69`). **Nenhuma Edge Function muda.** **Nenhuma migração.**

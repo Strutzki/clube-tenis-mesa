@@ -4541,9 +4541,9 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
        'o `todasResolvidas` aceita W.O. JÁ PROCESSADO — e só processado, senão libera avançar o par mensal com W.O. pendente'],
 
       // As oito que o Guardião de Confiabilidade sabotou e viu passar VERDES.
-      ['const val = ps.filter(m => m.validated || temWo(m)).length;',
+      ['const { val, emRisco } = saudeDasPartidas(ps, m => {',
        'a barra de progresso da rodada conta o W.O. como resolvido — senão a rodada com W.O. nunca chega a 100%'],
-      ['partidas resolvidas (validadas ou W.O.)',
+      ['partidas resolvidas (validadas, W.O. ou anuladas)',
        'e o RÓTULO dela diz "resolvidas", não "validadas" — dizia "5 de 5 validadas" com quatro validadas e um W.O.'],
       ['const resolvidas = doR.filter(m => m.validated || temWo(m)).length;',
        'o lembrete de calendário conta o W.O. como resolvido'],
@@ -4731,8 +4731,11 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // rejeitado` + `temWo` eram a regra "em aberto" partida em duas linhas.
     ok(janela('case "lembretes": {', 520).includes("if (!partidaEmAberto(m)) return false;"),
       "o lembrete de prazo por WhatsApp pergunta pelo W.O. — senão manda \"sua partida vence em 2 dias\" sobre um jogo decidido");
-    ok(janela("const emRisco = ps.filter(m => {", 240).includes(GUARDA),
-      "e a conta de \"partidas em risco\" também — era uma das fontes do aviso de prazo vencido em jogo já resolvido");
+    // 26/12/2026: o `emRisco` mudou-se para a `saudeDasPartidas` e passou a perguntar
+    // a regra inteira (`partidaEmAberto`), não só o W.O. — EXECUTADO no bloco
+    // "AS BARRAS DA RODADA" no fim deste arquivo, com validada, anulada e em aberto.
+    ok(/const \{ val, emRisco \} = saudeDasPartidas\(ps, m => \{/.test(fonteSemComentario),
+      "e a conta de \"partidas em risco\" sai da `saudeDasPartidas` — era uma das fontes do aviso de prazo vencido em jogo já resolvido");
 
     // ════════════════════════════════════════════════════════════════════════
     // A SEGUNDA PERGUNTA — "esta partida tem RESULTADO?"
@@ -5563,7 +5566,73 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
   const negadas = (fonteSemComentario.match(/m\.validated \|\| m\.rejeitado/g) || []).length;
   igual(negadas, 0, "e a regra NEGADA (`m.validated || m.rejeitado …`) não aparece em lugar nenhum — o \"está resolvida?\" é `!partidaEmAberto(m)`");
   const chamadas = (fonteSemComentario.match(/(?<!function )partidaEmAberto\(m\)/g) || []).length;
-  igual(chamadas, 18, "e a `partidaEmAberto` é chamada nos 18 pontos (13 telas + 2 da aba Etapa + as 3 cópias disfarçadas: lembrete, portão da rodada nova e Tabela pública)");
+  igual(chamadas, 20, "e a `partidaEmAberto` é chamada nos 20 pontos (13 telas + 2 da aba Etapa + as 3 cópias disfarçadas: lembrete, portão da rodada nova e Tabela pública + as 2 contas da barra da rodada, na `saudeDasPartidas`)");
+}
+
+// ── AS BARRAS DA RODADA (ROADMAP 1.3aa, 26/12/2026) ─────────────────────────
+// Duas contas do painel do organizador estavam erradas desde 03/08/2026, achadas
+// pelo Guardião de Regulamento na revisão da `partidaEmAberto`:
+//  · "resolvidas" deixava a ANULADA fora — a barra travava abaixo de 100% com
+//    W.O. justificado no Sistema A. Decisão do Juliano, 26/12: a anulada CONTA
+//    como resolvida.
+//  · "em risco" excluía só o W.O. — validada ou anulada com prazo vencido ficava
+//    "🔥 em risco" para sempre.
+// A conta mora na `saudeDasPartidas`, pura: o "o prazo está urgente?" ENTRA como
+// argumento. É assim que o "hoje" fica fixo sem estubar o relógio (condição 4
+// do CLAUDE.md) e sem a asserção apodrecer com o calendário.
+{
+  const ancora = (nome) => {
+    const i = fonteSemComentario.indexOf(`function ${nome}(`);
+    ok(i > 0, `a \`${nome}\` foi localizada`);
+    return fonteSemComentario.slice(i, fonteSemComentario.indexOf("\n}", i) + 2);
+  };
+  const recorte = ["temWo", "partidaEmAberto", "saudeDasPartidas"].map(ancora).join("\n") + "\nreturn saudeDasPartidas;";
+  const saudeDasPartidas = new Function(recorte)();
+  const vencida = () => true;   // "o prazo desta partida está urgente / vencido"
+  const folgada = () => false;
+
+  // As três exigidas pelo Supervisor de Regulamento, nos dois sentidos.
+  igual(saudeDasPartidas([{ validated: true }], vencida).emRisco, 0,
+    "RODANDO: partida VALIDADA com prazo vencido NÃO está em risco — era o vermelho eterno do painel");
+  igual(saudeDasPartidas([{ rejeitado: true }], vencida).emRisco, 0,
+    "partida ANULADA com prazo vencido também não");
+  igual(saudeDasPartidas([{}], vencida).emRisco, 1,
+    "e a partida EM ABERTO com prazo vencido CONTINUA em risco — o conserto não pode zerar tudo");
+  igual(saudeDasPartidas([{}], folgada).emRisco, 0, "em aberto com prazo folgado não está em risco");
+  for (const t of ["culposo", "a_favor", "justificado", "duplo_culposo"]) {
+    const r = saudeDasPartidas([{ woTipo: t }], vencida);
+    igual(r.emRisco, 0, `W.O. ${t} com prazo vencido não está em risco`);
+    igual(r.val, 1, `e W.O. ${t} conta como resolvida`);
+  }
+
+  // Resolvidas: a decisão do Juliano.
+  igual(saudeDasPartidas([{ rejeitado: true }], folgada).val, 1,
+    "a partida ANULADA conta como resolvida — decisão do Juliano, 26/12/2026");
+  igual(saudeDasPartidas([{ validated: true }], folgada).val, 1, "a validada conta");
+  igual(saudeDasPartidas([{}, { p1Submitted: true, p2Submitted: true }], folgada).val, 0,
+    "e as em aberto — inclusive com os dois placares enviados e ainda não validados — não contam");
+
+  // O cenário que travava: rodada do Sistema A com um W.O. justificado. No A o
+  // motor ANULA (`rejeitado: true` + `wo_tipo: "justificado"`); no B não anula.
+  const rodadaA = [{ validated: true }, { validated: true }, { validated: true }, { validated: true },
+                   { rejeitado: true, woTipo: "justificado" }];
+  const rodadaB = [{ validated: true }, { validated: true }, { validated: true }, { validated: true },
+                   { woTipo: "justificado" }];
+  igual(saudeDasPartidas(rodadaA, vencida).val, 5, "Sistema A, 4 validadas + 1 W.O. justificado (anulado): a barra chega a 5 de 5");
+  igual(saudeDasPartidas(rodadaB, vencida).val, 5, "Sistema B, o mesmo W.O. (não anulado): também 5 de 5 — os dois sistemas dão a mesma barra");
+  igual(saudeDasPartidas(rodadaA, vencida).emRisco, 0, "e nenhuma das 5 está em risco, mesmo com todos os prazos vencidos");
+
+  // O ponto de chamada: a tela usa ESTA conta, e a urgência que ela passa é a
+  // `deadlineStatus` do prazo certo. Janela ancorada em fronteira sintática:
+  // da declaração da `saudeDaRodada` até o `return` dela.
+  const iS = fonteSemComentario.indexOf("const saudeDaRodada = (r) => {");
+  const fimS = fonteSemComentario.indexOf("return { r, total, val, pct, emRisco, semSub, prazo };", iS);
+  ok(iS > 0 && fimS > iS, "a `saudeDaRodada` foi localizada, até o `return` dela");
+  const saude = fonteSemComentario.slice(iS, fimS);
+  ok(/saudeDasPartidas\(ps, m => \{\s*const hasScore = m\.p1Submitted \|\| m\.p2Submitted;\s*return deadlineStatus\(hasScore \? m\.scoreDeadline : m\.deadline\)\.urgent;\s*\}\)/.test(saude),
+    "a `saudeDaRodada` passa à `saudeDasPartidas` a urgência do prazo CERTO (do placar, se já enviaram; senão, do jogo)");
+  ok(!/const (val|emRisco) = ps\.filter/.test(saude),
+    "e não sobrou cópia das contas antigas dentro dela");
 }
 
 process.exit(placar("O segundo circuito"));

@@ -1810,8 +1810,10 @@ function faltaCalcular(m) {
 // Cada onda que mudava a regra (o `!temWo(m)` de 15/11 a 21/11) tinha de achar
 // todas, e três varreduras seguidas deixaram uma para trás. A bateria exige que
 // a forma direta apareça UMA vez — aqui — e a negada, nenhuma.
-// (NÃO é cópia: o `emRisco` do `saudeDaRodada` exclui só o W.O. — outra
-// pergunta, "o prazo está vencendo?".)
+// (O `emRisco` do `saudeDaRodada` excluía só o W.O., e este comentário o chamava
+// de "outra pergunta" — era DEFEITO, desde 03/08/2026, achado pelo Guardião de
+// Regulamento: partida validada ou anulada com prazo vencido ficava "em risco"
+// para sempre. Consertado em 26/12/2026 na `saudeDasPartidas`, abaixo.)
 // (Nasceu como `pendenteNaEtapa`, só da aba Etapa: em 25/12/2026, horas depois de subir o `!temWo(m)` nesta lista: com o
 // W.O. fora, a Rodada 3 do bh2 deixou de aparecer — certo — e as 20 partidas do
 // bh2 ficaram TODAS decididas. A aba não tinha o que listar e renderizava NADA:
@@ -1821,6 +1823,25 @@ function faltaCalcular(m) {
 // deixa o organizador concluir errado.)
 function partidaEmAberto(m) {
   return !m.validated && !m.rejeitado && !temWo(m);
+}
+
+// As duas contas da barra de uma rodada no painel do organizador (`saudeDaRodada`):
+// quantas partidas estão RESOLVIDAS e quantas estão EM RISCO de perder o prazo.
+// `urgente(m)` vem de fora — na tela é a `deadlineStatus` do prazo da partida;
+// fora dela (na bateria), uma resposta pronta. É isso que deixa a conta pura: a
+// data de hoje não entra aqui.
+// ⚠️ AS DUAS ESTAVAM ERRADAS, e por motivos diferentes (ROADMAP 1.3aa, 26/12/2026):
+//  · `val` contava `validated || temWo` — a partida ANULADA ficava fora do
+//    "resolvidas" mas dentro do total, e a barra travava abaixo de 100% com um
+//    W.O. justificado no Sistema A (que anula). Decisão do Juliano em 26/12/2026:
+//    **a anulada conta como resolvida** — que é o que `!partidaEmAberto` já diz.
+//  · `emRisco` excluía só o W.O. — partida validada ou anulada com prazo vencido
+//    contava como "🔥 em risco" PARA SEMPRE, e o painel se contradizia com o
+//    `partidasEmRisco` do mesmo cartão, que já partia das partidas em aberto.
+function saudeDasPartidas(ps, urgente) {
+  const val = ps.filter(m => !partidaEmAberto(m)).length;
+  const emRisco = ps.filter(m => partidaEmAberto(m) && urgente(m)).length;
+  return { val, emRisco };
 }
 
 // O rótulo curto do W.O., para o lugar onde o prazo apareceria. Dizer "W.O." é
@@ -10146,17 +10167,13 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
   const saudeDaRodada = (r) => {
     const ps = state.matches.filter(m => m.round === r);
     const total = ps.length;
-    // O W.O. conta como RESOLVIDO: ele nunca vira "validado", então sem isto a
-    // barra de progresso da rodada jamais chegava a 100% com um W.O. dentro.
-    const val = ps.filter(m => m.validated || temWo(m)).length;
-    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
-    // W.O. resolvido não está "em risco" — era daqui que saía parte do aviso de
-    // prazo vencido num jogo já decidido.
-    const emRisco = ps.filter(m => {
-      if (temWo(m)) return false;
+    // Resolvidas (validada, anulada ou W.O.) e em risco (em aberto com prazo
+    // urgente) — as duas contas moram na `saudeDasPartidas`, que a bateria executa.
+    const { val, emRisco } = saudeDasPartidas(ps, m => {
       const hasScore = m.p1Submitted || m.p2Submitted;
       return deadlineStatus(hasScore ? m.scoreDeadline : m.deadline).urgent;
-    }).length;
+    });
+    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
     const semSubIds = new Set();
     ps.filter(m => partidaEmAberto(m)).forEach(m => {
       if (!m.p1Submitted) semSubIds.add(m.p1Id);
@@ -10328,8 +10345,11 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
               {/* "resolvidas (validadas ou W.O.)" é a expressão do v03-13 Cap. 08.
                    Dizia "validadas", e com o W.O. do bh2 a barra afirmava "5 de 5
                    partidas validadas" com QUATRO validadas e uma decidida por W.O.,
-                   que o motor nunca valida. (Guardião de Regulamento, 20/11/2026.) */}
-              {h.val} de {h.total} partidas resolvidas (validadas ou W.O.)
+                   que o motor nunca valida. (Guardião de Regulamento, 20/11/2026.)
+                   E desde 26/12/2026 a ANULADA também conta (decisão do Juliano; W.O.
+                   justificado do Sistema A e placar rejeitado pelo organizador — o
+                   motor não reabre nenhuma das duas), então o rótulo diz isso. */}
+              {h.val} de {h.total} partidas resolvidas (validadas, W.O. ou anuladas)
             </div>
             {h.emRisco > 0 && (
               <div style={{fontSize:12,color:"#c25a45",marginTop:6}}>

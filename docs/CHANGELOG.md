@@ -7,6 +7,25 @@ Formato: **data — o quê** (versão do edge/regulamento, notas).
 
 ### 2026-11-21 (b) — O jogo decidido por W.O. para de parecer jogo a disputar
 
+> ⚠️ **PUBLICADO SÓ EM 25/12/2026**, commit `100121a` — **34 dias depois** da
+> revisão abaixo. A árvore revisada ficou parada sem commit desde 21/11 07:12, e foi
+> preciso uma **queixa de atleta real** (bh2, Rodada 3: Bellini x Renatão, W.O.
+> justificado; Pedro Rocha x João Luiz, W.O. duplo — os dois **gravados e
+> processados no banco desde 15/12**, pontos conferidos nos 11 atletas) para ela
+> subir. O conserto estava pronto; a tela mentia por falta de `push`, não de código.
+> **Lição: GO sem commit não é subida.**
+> - App: `src/App.jsx` sha256 `6a0c85b1a8fdbc39…` = o mesmo do GO de 21/11.
+> - Pacote: `index-FFMIzYlF.js` → **`index-D3HyBnsY.js`** (medido com `curl -sL`),
+>   e a regra nova está nele: `temWo(m)||rejeitado ? "W.O." : "Em aberto"`.
+> - Bateria: 18 seções, **2296 asserções, 0 falhas**; build OK. Mutação da etiqueta
+>   da Tabela → vermelha (2 falhas), restaurada.
+> - Reconferência no SHA congelado: `guardiao-confiabilidade` **GO** (condição:
+>   smoke pós-push) → `supervisor-confiabilidade` **APROVADO**.
+> - Smoke: pacote trocado; app carrega (sessão admin, BH) com **0 erros** no
+>   console. A **aba Tabela do bh2 NÃO foi vista ao vivo** — é tela de atleta e
+>   exige PIN; fica para o Juliano conferir.
+> - Motor: nenhuma função muda.
+
 **App só** (`src/App.jsx`). **Nenhuma Edge Function muda** — o diff não toca
 `supabase/`. **Nenhuma migração.**
 Versões no ar, **medidas com `npm run motor:listar` em 21/11/2026**, não citadas de

@@ -4558,7 +4558,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
 
       // As duas sobras que o atleta e o visitante vêem, apontadas pelo Guardião de
       // Regulamento. São a queixa do Juliano uma tela ao lado.
-      ['matches.every(m => m.validated || m.rejeitado || temWo(m))',
+      ['const todasResolvidas = matches.every(m => !partidaEmAberto(m))',
        'a Tabela PÚBLICA marca a rodada como "Realizada" — com o W.O. ela dizia "Atual · até 15/11" numa rodada já processada'],
       ['m.round === rodadaA && partidaEmAberto(m)',
        'a mensagem coletiva de abertura não anuncia como confronto a jogar um jogo decidido por W.O. (1ª rodada do mês)'],
@@ -4584,7 +4584,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // (o `allCurrentValidated` e a Tabela pública). Sabotar o primeiro ficava verde
     // porque o segundo satisfazia a asserção sozinho.
     ok(janela("    .filter(m => m.round === currentRound)", 160)
-         .includes(".every(m => m.validated || m.rejeitado || temWo(m))"),
+         .includes(".every(m => !partidaEmAberto(m))"),
       "o `allCurrentValidated` aceita o W.O. como resolvido — ancorado no `.filter` dele, porque o literal sozinho casa também na Tabela pública");
 
     // N2: `naoResolvidos` tem DUAS cópias, e elas são formatadas de formas
@@ -4727,7 +4727,9 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // medição desta rodada que mostrou isso — a janela resolveu a ambiguidade de
     // lugar, e ainda ficava verde com a guarda neutralizada.
     const GUARDA = "if (temWo(m)) return false;";
-    ok(janela('case "lembretes": {', 420).includes(GUARDA),
+    // 25/12/2026: no lembrete a guarda passou a ser a regra inteira — `validated ||
+    // rejeitado` + `temWo` eram a regra "em aberto" partida em duas linhas.
+    ok(janela('case "lembretes": {', 520).includes("if (!partidaEmAberto(m)) return false;"),
       "o lembrete de prazo por WhatsApp pergunta pelo W.O. — senão manda \"sua partida vence em 2 dias\" sobre um jogo decidido");
     ok(janela("const emRisco = ps.filter(m => {", 240).includes(GUARDA),
       "e a conta de \"partidas em risco\" também — era uma das fontes do aviso de prazo vencido em jogo já resolvido");
@@ -5552,8 +5554,16 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
   // verificador acusou 2.368 contra uma cópia sabotada).
   const copias = (fonteSemComentario.match(/!m\.validated && !m\.rejeitado/g) || []).length;
   igual(copias, 1, "a regra \"em aberto\" está escrita UMA vez no app — na `partidaEmAberto`; cópia à mão é o que deixou ponto para trás na onda do W.O.");
+  // E a forma NEGADA. Foi por ela que três cópias escaparam da trava acima na
+  // primeira versão desta onda — `.every(m => m.validated || m.rejeitado ||
+  // temWo(m))` (portão da rodada nova e Tabela pública) e a regra partida em
+  // duas linhas no lembrete. O comentário da função dizia "a ÚNICA cópia" e o
+  // Guardião de Regulamento mostrou que não era. Buscar só a forma direta é
+  // buscar o defeito onde a luz está.
+  const negadas = (fonteSemComentario.match(/m\.validated \|\| m\.rejeitado/g) || []).length;
+  igual(negadas, 0, "e a regra NEGADA (`m.validated || m.rejeitado …`) não aparece em lugar nenhum — o \"está resolvida?\" é `!partidaEmAberto(m)`");
   const chamadas = (fonteSemComentario.match(/(?<!function )partidaEmAberto\(m\)/g) || []).length;
-  igual(chamadas, 15, "e a `partidaEmAberto` é chamada nos 15 pontos (13 telas + 2 da aba Etapa)");
+  igual(chamadas, 18, "e a `partidaEmAberto` é chamada nos 18 pontos (13 telas + 2 da aba Etapa + as 3 cópias disfarçadas: lembrete, portão da rodada nova e Tabela pública)");
 }
 
 process.exit(placar("O segundo circuito"));

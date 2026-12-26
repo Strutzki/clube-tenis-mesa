@@ -1800,13 +1800,18 @@ function faltaCalcular(m) {
 }
 
 // "Esta partida ainda está EM ABERTO" — sem placar validado, não anulada e sem
-// W.O. É a ÚNICA cópia desta regra no app: listas do atleta e do organizador,
-// contadores do painel, filas de validação, mensagem coletiva, botão de processar
-// e a aba Etapa chamam ESTA função. Mesma lição da `faltaCalcular`: derivar, não
-// enumerar. Até 25/12/2026 ela estava copiada à mão em 13 lugares; cada onda que
-// mudava a regra (o `!temWo(m)` de 15/11 a 21/11) tinha de achar todos, e três
-// varreduras seguidas deixaram um para trás. A bateria agora exige que o texto
-// da regra apareça UMA vez — aqui.
+// W.O. Listas do atleta e do organizador, contadores do painel, filas de
+// validação, mensagem coletiva, lembrete de prazo, botão de processar, portão de
+// gerar a rodada nova, Tabela pública e a aba Etapa chamam ESTA função; "está
+// resolvida?" é `!partidaEmAberto(m)`. Mesma lição da `faltaCalcular`: derivar,
+// não enumerar. Até 25/12/2026 ela estava copiada à mão em 16 lugares — 13 na
+// forma direta e 3 disfarçadas (negada, ou partida em duas linhas), que a
+// primeira varredura deste conserto NÃO achou e o Guardião de Regulamento achou.
+// Cada onda que mudava a regra (o `!temWo(m)` de 15/11 a 21/11) tinha de achar
+// todas, e três varreduras seguidas deixaram uma para trás. A bateria exige que
+// a forma direta apareça UMA vez — aqui — e a negada, nenhuma.
+// (NÃO é cópia: o `emRisco` do `saudeDaRodada` exclui só o W.O. — outra
+// pergunta, "o prazo está vencendo?".)
 // (Nasceu como `pendenteNaEtapa`, só da aba Etapa: em 25/12/2026, horas depois de subir o `!temWo(m)` nesta lista: com o
 // W.O. fora, a Rodada 3 do bh2 deixou de aparecer — certo — e as 20 partidas do
 // bh2 ficaram TODAS decididas. A aba não tinha o que listar e renderizava NADA:
@@ -4848,10 +4853,11 @@ function gerarMensagensCategoria(cat, state, telefones = {}, versaoAlvo = "") {
     case "lembretes": {
       const hoje = new Date();
       const pendentes = state.matches.filter(m => {
-        if (m.validated || m.rejeitado) return false;
-        // Não se cobra placar de quem já tem W.O. registrado: a mensagem diria
-        // "sua partida vence em 2 dias" sobre um jogo decidido.
-        if (temWo(m)) return false;
+        // Não se cobra placar de partida que não está em aberto: validada, anulada
+        // ou com W.O. registrado — a mensagem diria "sua partida vence em 2 dias"
+        // sobre um jogo decidido. (Eram duas linhas, a regra partida em `validated ||
+        // rejeitado` + `temWo`; achada pelo Guardião de Regulamento em 25/12/2026.)
+        if (!partidaEmAberto(m)) return false;
         if (!m.deadline) return false;
         const prazo = new Date(m.deadline);
         const diff = (prazo - hoje) / (1000*60*60*24);
@@ -10067,7 +10073,7 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
   // Uma nova rodada pode ser gerada quando TODAS as partidas atuais foram resolvidas.
   const allCurrentValidated = currentRound > 0 && state.matches
     .filter(m => m.round === currentRound)
-    .every(m => m.validated || m.rejeitado || temWo(m));
+    .every(m => !partidaEmAberto(m));
   // Exige validated E calculado — evita avançar de par mensal com rating desatualizado
   // (ex: jogo da Rodada 2 validado cedo, mas ainda sem o cálculo processado).
   // ⛔ O `|| (temWo(m) && m.calculado)` DESTRANCA A TEMPORADA DO bh2, e a forma
@@ -13720,7 +13726,7 @@ function TabelaView({ state, athlete }) {
         // 15/11" em vez de "Realizada", porque a partida de W.O. não é `validated`
         // nem `rejeitado`. É a queixa do Juliano uma tela ao lado — e esta o
         // VISITANTE vê. (Guardião de Regulamento, 20/11/2026.)
-        const todasResolvidas = matches.every(m => m.validated || m.rejeitado || temWo(m));
+        const todasResolvidas = matches.every(m => !partidaEmAberto(m));
         const status = todasResolvidas ? (() => {
           const datas = matches.map(m=>m.adminAprovadoEm).filter(Boolean).map(d=>new Date(d).getTime());
           const maisRecente = datas.length ? new Date(Math.max(...datas)) : null;

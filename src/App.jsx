@@ -1799,17 +1799,22 @@ function faltaCalcular(m) {
   return (m.validated || temWo(m)) && !m.calculado && !m.rejeitado;
 }
 
-// "Esta partida ainda está EM JOGO na aba Etapa/Rodada do organizador" — a regra
-// que decide o que a aba lista E se ela está vazia. As duas leituras chamam ESTA
-// função, pela mesma lição da `faltaCalcular`: derivar, não enumerar.
-// Nasceu em 25/12/2026, horas depois de subir o `!temWo(m)` nesta lista: com o
+// "Esta partida ainda está EM ABERTO" — sem placar validado, não anulada e sem
+// W.O. É a ÚNICA cópia desta regra no app: listas do atleta e do organizador,
+// contadores do painel, filas de validação, mensagem coletiva, botão de processar
+// e a aba Etapa chamam ESTA função. Mesma lição da `faltaCalcular`: derivar, não
+// enumerar. Até 25/12/2026 ela estava copiada à mão em 13 lugares; cada onda que
+// mudava a regra (o `!temWo(m)` de 15/11 a 21/11) tinha de achar todos, e três
+// varreduras seguidas deixaram um para trás. A bateria agora exige que o texto
+// da regra apareça UMA vez — aqui.
+// (Nasceu como `pendenteNaEtapa`, só da aba Etapa: em 25/12/2026, horas depois de subir o `!temWo(m)` nesta lista: com o
 // W.O. fora, a Rodada 3 do bh2 deixou de aparecer — certo — e as 20 partidas do
 // bh2 ficaram TODAS decididas. A aba não tinha o que listar e renderizava NADA:
 // nem título, nem aviso. O Juliano leu "a aba etapa ficou sem nenhuma
 // informação", que é indistinguível de "não carregou". Tela vazia sem dizer por
 // que está vazia é a mesma família do "✓ Meses salvos" que não salvou: a tela
-// deixa o organizador concluir errado.
-function pendenteNaEtapa(m) {
+// deixa o organizador concluir errado.)
+function partidaEmAberto(m) {
   return !m.validated && !m.rejeitado && !temWo(m);
 }
 
@@ -5175,14 +5180,14 @@ function AdminMensagens({ state, dispatch, telefones, garantirTelefones, msgsSta
     // então o grupo recebia "⚔️ Fabio vs Molina" como confronto a jogar num jogo
     // decidido por W.O. (Guardião de Regulamento, 20/11/2026.)
     const confrontosA = state.matches
-      .filter(m => m.round === rodadaA && !m.validated && !m.rejeitado && !temWo(m))
+      .filter(m => m.round === rodadaA && partidaEmAberto(m))
       .map(m => {
         const p1 = state.athletes.find(a => a.id === m.p1Id);
         const p2 = state.athletes.find(a => a.id === m.p2Id);
         return p1 && p2 ? `⚔️ ${nomeExibicao(p1)} vs ${nomeExibicao(p2)}` : null;
       }).filter(Boolean);
     const confrontosB = state.matches
-      .filter(m => m.round === rodadaB && !m.validated && !m.rejeitado && !temWo(m))
+      .filter(m => m.round === rodadaB && partidaEmAberto(m))
       .map(m => {
         const p1 = state.athletes.find(a => a.id === m.p1Id);
         const p2 = state.athletes.find(a => a.id === m.p2Id);
@@ -7597,7 +7602,7 @@ export default function App() {
     // decidido, e o organizador abre "Pendências" e não encontra nada — porque
     // a página de Pendências JÁ pergunta pelo W.O. desde ontem. Estava na lista
     // que o Supervisor de Confiabilidade deixou no ROADMAP 1.3s (`:7441`).
-    pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m)).length
+    pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && partidaEmAberto(m)).length
       + (state.solicitacoesWo?.filter(s => s.status === "pendente").length || 0),
     // "Msgs" = mensagens (todas as categorias) ainda não enviadas neste par mensal.
     // Só conta quando o histórico está carregado: contar contra histórico vazio
@@ -10023,7 +10028,7 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
   // `!temWo(m)`: partida decidida por W.O. NÃO está "em aberto". Sem isto ela
   // entrava no contador do painel e na conta de "partidas em risco" logo abaixo,
   // que é a que acende o aviso de prazo vencido.
-  const roundMatches = state.matches.filter(m => !m.validated && !m.rejeitado && !temWo(m));
+  const roundMatches = state.matches.filter(m => partidaEmAberto(m));
   // `!temWo(m)`: partida com W.O. não está "aguardando validação" — o resultado
   // dela está decidido pelo W.O., nunca pelo placar (é a regra que o motor
   // aplica, no `PROCESSAR_RODADA`). Sem isto, o PAINEL contava esse jogo em
@@ -10031,7 +10036,7 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
   // página de Pendências, que já perguntava, NÃO o mostrava — as duas telas se
   // contradiziam. Apontado pelo Guardião e pelo Supervisor de Confiabilidade em
   // 20/11/2026.
-  const waitingVal = state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m));
+  const waitingVal = state.matches.filter(m => m.p1Submitted && m.p2Submitted && partidaEmAberto(m));
   const calculoPendente = state.matches.filter(m => m.validated && !m.calculado && !m.rejeitado);
   // ⛔ A UNIÃO, e ela conserta uma FRASE FALSA que eu tinha declarado verdadeira.
   // Medido pelo Supervisor de Regulamento em 20/11/2026: um W.O. nunca é
@@ -10105,7 +10110,7 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
     // senão quem já jogou a Rodada 1 mas não a Rodada 2 aparece como pendente
     // numa lista que fala só da Rodada 1.
     partidasRodadaAtual
-      .filter(m => !m.validated && !m.rejeitado && !temWo(m))
+      .filter(m => partidaEmAberto(m))
       .forEach(m => {
         if (!m.p1Submitted) ids.add(m.p1Id);
         if (!m.p2Submitted) ids.add(m.p2Id);
@@ -10147,7 +10152,7 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
       return deadlineStatus(hasScore ? m.scoreDeadline : m.deadline).urgent;
     }).length;
     const semSubIds = new Set();
-    ps.filter(m => !m.validated && !m.rejeitado && !temWo(m)).forEach(m => {
+    ps.filter(m => partidaEmAberto(m)).forEach(m => {
       if (!m.p1Submitted) semSubIds.add(m.p1Id);
       if (!m.p2Submitted) semSubIds.add(m.p2Id);
     });
@@ -11432,9 +11437,9 @@ function AdminEtapa({ state, dispatch }) {
   const posicaoDe = (athleteId) => { const idx = ranking.findIndex(a => a.id === athleteId); return idx === -1 ? null : idx + 1; };
 
   // A MESMA condição que faz cada seção abaixo renderizar (partida da chave,
-  // `pendenteNaEtapa`) — se nenhuma renderiza, a aba diz isso em vez de ficar
-  // em branco. Ver o comentário da `pendenteNaEtapa`.
-  const algumaPendente = state.keys.some(k => state.matches.some(m => m.keyId === k.id && pendenteNaEtapa(m)));
+  // `partidaEmAberto`) — se nenhuma renderiza, a aba diz isso em vez de ficar
+  // em branco. Ver o comentário da `partidaEmAberto`.
+  const algumaPendente = state.keys.some(k => state.matches.some(m => m.keyId === k.id && partidaEmAberto(m)));
   const aguardandoProcessar = state.matches.filter(faltaCalcular).length;
   const algumaLancada = state.keys.some(k => state.matches.some(m => m.keyId === k.id));
 
@@ -11477,7 +11482,7 @@ function AdminEtapa({ state, dispatch }) {
               // Quando a rodada inteira está resolvida a seção some, que é o
               // comportamento que ela já tinha para rodada 100% validada.
               const partidas = state.matches.filter(m =>
-                m.keyId === k.id && m.round === rodNum && pendenteNaEtapa(m)
+                m.keyId === k.id && m.round === rodNum && partidaEmAberto(m)
               );
               if (partidas.length === 0) return null;
               const prazo = partidas[0]?.deadline
@@ -11872,8 +11877,8 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
   // arquivo — uma só, compartilhada. O que ela decide aqui: quem não é W.O. nem
   // está validado continua em "Resultado Incompleto" E ENTRA NA CONTA que TRAVA
   // o botão de processar a rodada (`naoResolvidos`, abaixo).
-  const waiting = state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m));
-  const incomplete = state.matches.filter(m => !m.validated && !m.rejeitado && !(m.p1Submitted && m.p2Submitted) && !temWo(m));
+  const waiting = state.matches.filter(m => m.p1Submitted && m.p2Submitted && partidaEmAberto(m));
+  const incomplete = state.matches.filter(m => partidaEmAberto(m) && !(m.p1Submitted && m.p2Submitted));
   const calculoPendente = state.matches.filter(m => m.validated && !m.calculado && !m.rejeitado);
   // W.O. Culposo / A Favor classificados, aguardando entrar no cálculo da rodada.
   const woPendente = state.matches.filter(m => temWo(m) && !m.calculado && !m.rejeitado);
@@ -11953,7 +11958,7 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
   const rodadasProntas = [...new Set(aCalcular.map(m => m.round))].filter(round => {
     const ehSegundaDoPar = round % 2 === 0;
     const bloqueado = ehSegundaDoPar && state.matches.some(m => m.round === round - 1 && m.validated && !m.calculado && !m.rejeitado);
-    const naoResolvidos = state.matches.filter(m => m.round === round && !m.validated && !m.rejeitado && !temWo(m)).length;
+    const naoResolvidos = state.matches.filter(m => m.round === round && partidaEmAberto(m)).length;
     if (bloqueado || naoResolvidos > 0) return false;
     const prazo = aCalcular.find(m => m.round === round)?.deadline;
     const liberado = ehSegundaDoPar ? true : (prazo ? agora >= new Date(prazo) : true);
@@ -12270,7 +12275,7 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
           // sem resolver (nem validada, nem rejeitada) — evita divulgar
           // ranking parcial antes do previsto.
           const naoResolvidos = state.matches.filter(
-            m => m.round === round && !m.validated && !m.rejeitado && !temWo(m)
+            m => m.round === round && partidaEmAberto(m)
           ).length;
           return (
             <ProcessarRodadaButton
@@ -12537,7 +12542,7 @@ function MatchCard({ m, state, admin=false, currentAthleteId }) {
         {!m.rejeitado && temWo(m) && (
           <span style={{fontFamily:T.mono,fontSize:9,fontWeight:700,color:"#9C6F3E",letterSpacing:0.8,textTransform:"uppercase"}}>{rotuloWo(m)}</span>
         )}
-        {!m.validated && !m.rejeitado && !temWo(m) && (() => {
+        {partidaEmAberto(m) && (() => {
           const hasScore = m.p1Submitted || m.p2Submitted;
           const ds = hasScore ? deadlineStatus(m.scoreDeadline) : deadlineStatus(m.deadline);
           const label = hasScore ? `Placar: ${ds.label}` : `Partida: ${ds.label}`;
@@ -13240,7 +13245,7 @@ function AthleteGames({ state, dispatch, athlete }) {
   // W.O. continuava "em aberto" para os DOIS, que seguiam vendo a ação de enviar
   // placar num jogo que o organizador já decidiu. O placar que chegasse ali ficava
   // inerte no motor (o W.O. manda), então era oferta de uma ação sem efeito.
-  const open = myMatches.filter(m => !m.validated && !m.rejeitado && !temWo(m));
+  const open = myMatches.filter(m => partidaEmAberto(m));
   // ⚠️ `temResultado` NO LUGAR DE `m.validated`: a partida decidida por W.O.
   // saía de "em aberto" (conserto de 20/11) e NÃO entrava em "Já disputados" —
   // ela desaparecia da tela do atleta. O Fabio ganhou 2 pontos por W.O. do

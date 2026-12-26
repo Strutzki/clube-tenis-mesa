@@ -4485,8 +4485,8 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // E OS PONTOS DE USO. Contar o ponto de chamada é a lição da fatia 0.6.21 —
     // a janela ancorada na função é cega para quem a invoca. Aqui isso virou
     // literal: a regra estava certa e NOVE lugares não a consultavam.
-    ok(/naoResolvidos = state\.matches\.filter\([^)]*!temWo\(m\)\)/.test(fonteSemComentario),
-      "e o `naoResolvidos` (a conta que trava o botão) usa a `temWo` — não uma terceira cópia da lista");
+    ok(/naoResolvidos = state\.matches\.filter\(m => m\.round === round && partidaEmAberto\(m\)\)/.test(fonteSemComentario),
+      "e o `naoResolvidos` (a conta que trava o botão) usa a `partidaEmAberto` — que pergunta pelo W.O. — e não uma cópia da lista");
 
     // ⚠️ OS NOVE PONTOS DE CHAMADA, UM POR UM. Esta é a asserção que o defeito do
     // Juliano pediu: cada lugar que tratava W.O. como pendência tem de PERGUNTAR.
@@ -4508,9 +4508,9 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     };
 
     for (const [trecho, oQuePrende] of [
-      ['const roundMatches = state.matches.filter(m => !m.validated && !m.rejeitado && !temWo(m))',
+      ['const roundMatches = state.matches.filter(m => partidaEmAberto(m))',
        'o contador "Partidas em aberto" não conta W.O. resolvido'],
-      ['const open = myMatches.filter(m => !m.validated && !m.rejeitado && !temWo(m))',
+      ['const open = myMatches.filter(m => partidaEmAberto(m))',
        'a lista "em aberto" DO ATLETA exclui o W.O. — era ela que oferecia a ele enviar placar num jogo encerrado'],
       ['if (temWo(m)) return null;',
        'a faixa vermelha de urgência do atleta não aparece em partida com W.O.'],
@@ -4525,7 +4525,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       // lição da asserção que prendia a concatenação, em 20/11.
       ['!m.rejeitado && temWo(m) && (',
        'o cartão da rodada tem um ramo PRÓPRIO para o W.O., e ele NÃO cede ao placar — é ele que entra onde o "Vencido há 5d" entrava'],
-      ['!m.validated && !m.rejeitado && !temWo(m) && (() => {',
+      ['partidaEmAberto(m) && (() => {',
        'e o ramo do prazo passou a excluir o W.O. — o defeito que o Juliano viu em 20/11/2026'],
 
       // ⛔ O PORTÃO QUE TRANCAVA A TEMPORADA, e a FORMA dele.
@@ -4547,9 +4547,9 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
        'e o RÓTULO dela diz "resolvidas", não "validadas" — dizia "5 de 5 validadas" com quatro validadas e um W.O.'],
       ['const resolvidas = doR.filter(m => m.validated || temWo(m)).length;',
        'o lembrete de calendário conta o W.O. como resolvido'],
-      ['const waiting = state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m));',
+      ['const waiting = state.matches.filter(m => m.p1Submitted && m.p2Submitted && partidaEmAberto(m));',
        'a fila "aguardando validação" exclui o W.O. — partida com W.O. tem o resultado decidido pelo W.O., nunca pelo placar'],
-      ['const incomplete = state.matches.filter(m => !m.validated && !m.rejeitado && !(m.p1Submitted && m.p2Submitted) && !temWo(m));',
+      ['const incomplete = state.matches.filter(m => partidaEmAberto(m) && !(m.p1Submitted && m.p2Submitted));',
        'e "Resultado Incompleto" também — era aqui que o duplo travava o botão de processar a rodada, em 15/11'],
       ['const woPendente = state.matches.filter(m => temWo(m) && !m.calculado && !m.rejeitado);',
        'e a lista "W.O. Aguardando Cálculo" USA a regra — é ela que mostra o cartão e o botão de desfazer'],
@@ -4560,18 +4560,18 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       // Regulamento. São a queixa do Juliano uma tela ao lado.
       ['matches.every(m => m.validated || m.rejeitado || temWo(m))',
        'a Tabela PÚBLICA marca a rodada como "Realizada" — com o W.O. ela dizia "Atual · até 15/11" numa rodada já processada'],
-      ['m.round === rodadaA && !m.validated && !m.rejeitado && !temWo(m)',
+      ['m.round === rodadaA && partidaEmAberto(m)',
        'a mensagem coletiva de abertura não anuncia como confronto a jogar um jogo decidido por W.O. (1ª rodada do mês)'],
-      ['m.round === rodadaB && !m.validated && !m.rejeitado && !temWo(m)',
+      ['m.round === rodadaB && partidaEmAberto(m)',
        'e a 2ª rodada do mês também não'],
     ]) {
       ok(fonteSemComentario.includes(trecho), oQuePrende);
     }
 
     // Os dois pontos que precisam de janela porque o trecho literal não é único.
-    ok(/!temWo\(m\)/.test(janela("const atletasSemSubmeter", 420)),
+    ok(/partidaEmAberto\(m\)/.test(janela("const atletasSemSubmeter", 420)),
       "a lista de atletas que não enviaram placar exclui o W.O. — senão cobra placar de quem já tem o jogo decidido");
-    ok(/!temWo\(m\)/.test(janela("const semSubIds = new Set();", 260)),
+    ok(/partidaEmAberto\(m\)/.test(janela("const semSubIds = new Set();", 260)),
       "e a mesma lista dentro do `saudeDaRodada` também");
 
     // ⛔ AS QUATRO QUE O SUPERVISOR DE CONFIABILIDADE ACHOU VERDES EM 20/11/2026,
@@ -4592,13 +4592,13 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // `ProcessarRodadaButton`, quebrada em várias linhas, que a regex NÃO vê.
     // É o ponto que travou o botão de processar em 15/11: a cópia desprotegida é
     // justamente a que alimenta o botão.
-    ok(/naoResolvidos = state\.matches\.filter\(\s*\n\s*m => m\.round === round && !m\.validated && !m\.rejeitado && !temWo\(m\)/
+    ok(/naoResolvidos = state\.matches\.filter\(\s*\n\s*m => m\.round === round && partidaEmAberto\(m\)/
          .test(fonteSemComentario),
       "a SEGUNDA cópia do `naoResolvidos` (a do botão Processar Rodada, quebrada em linhas) também pergunta pelo W.O.");
 
     // N12: o painel e a página de Pendências se contradiziam — `waiting` já
     // perguntava, `waitingVal` não.
-    ok(fonteSemComentario.includes("const waitingVal = state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m));"),
+    ok(fonteSemComentario.includes("const waitingVal = state.matches.filter(m => m.p1Submitted && m.p2Submitted && partidaEmAberto(m));"),
       '"Aguardando validação" do painel exclui o W.O. — senão ele e a página de Pendências contam coisas diferentes');
 
     // N10: as asserções por ponto prendem a linha que CALCULA, não a que CONSOME.
@@ -4858,11 +4858,11 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // OS CINCO PONTOS DE CONSUMO, UM POR UM — a lição do contador que tolerava
     // perder onze. Cada um ancorado na sua vizinhança e exigindo a FORMA, não só
     // o nome: `if (false && temWo(m))` menciona a regra e não pergunta nada.
-    // 25/12/2026: a regra desta lista subiu para a `pendenteNaEtapa`, porque o
+    // 25/12/2026: a regra desta lista subiu para a `partidaEmAberto`, porque o
     // aviso de aba vazia tem de ler a MESMA regra. A exclusão do W.O. agora é
     // EXECUTADA, nos quatro tipos, no bloco "A ABA ETAPA VAZIA" no fim deste
     // arquivo; aqui fica só o ponto de chamada.
-    ok(fonteSemComentario.includes("m.keyId === k.id && m.round === rodNum && pendenteNaEtapa(m)"),
+    ok(fonteSemComentario.includes("m.keyId === k.id && m.round === rodNum && partidaEmAberto(m)"),
       "1/5 — a lista \"Rodada N — Partida: até <prazo>\" do admin exclui o W.O.: era ESTA a tela em que o Juliano viu o jogo decidido anunciado com prazo");
     // ⚠️ ESTA JANELA É DELIMITADA PELA PRÓXIMA DECLARAÇÃO DE TOPO, não por
     // contagem de caracteres — a regra do CLAUDE.md, aprendida em 27/09/2026
@@ -5042,7 +5042,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     // contador da aba "Pend.". Ele morde no estado que o motor documenta (os dois
     // enviam placar, depois o organizador aplica o W.O.): a aba pedia atenção e a
     // página de Pendências, que já pergunta pelo W.O., não mostrava nada.
-    ok(fonteSemComentario.includes("pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && !m.validated && !m.rejeitado && !temWo(m)).length"),
+    ok(fonteSemComentario.includes("pendencias: state.matches.filter(m => m.p1Submitted && m.p2Submitted && partidaEmAberto(m)).length"),
       "o contador da aba \"Pend.\" exclui o W.O. — senão a aba pede atenção para um jogo decidido e a página aberta não tem o que mostrar");
   }
 
@@ -5488,26 +5488,26 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
 // nenhuma seção renderizava — e a função não tinha texto para esse caso. Tela em
 // branco é indistinguível de "não carregou".
 // Duas partes, e a diferença entre elas importa:
-//  (a) a regra `pendenteNaEtapa` é EXECUTADA (pura, fecha só sobre `temWo`,
+//  (a) a regra `partidaEmAberto` é EXECUTADA (pura, fecha só sobre `temWo`,
 //      ancorada em declaração de topo — as 4 condições do CLAUDE.md);
 //  (b) o USO dela na `AdminEtapa` é checado por TEXTO. Regex não prova
 //      comportamento — só que a lista e o aviso de vazio leem a MESMA regra, que
 //      é o que impede os dois de divergirem (derivar, não enumerar).
 {
   const iTem = fonteSemComentario.indexOf("function temWo(m) {");
-  const iPend = fonteSemComentario.indexOf("function pendenteNaEtapa(m) {");
-  ok(iTem > 0 && iPend > iTem, "a `temWo` e a `pendenteNaEtapa` foram localizadas, nessa ordem");
+  const iPend = fonteSemComentario.indexOf("function partidaEmAberto(m) {");
+  ok(iTem > 0 && iPend > iTem, "a `temWo` e a `partidaEmAberto` foram localizadas, nessa ordem");
   const recorte = fonteSemComentario.slice(iTem, fonteSemComentario.indexOf("\n}", iTem) + 2) + "\n" +
                   fonteSemComentario.slice(iPend, fonteSemComentario.indexOf("\n}", iPend) + 2) +
-                  "\nreturn pendenteNaEtapa;";
-  const pendenteNaEtapa = new Function(recorte)();
+                  "\nreturn partidaEmAberto;";
+  const partidaEmAberto = new Function(recorte)();
 
-  ok(pendenteNaEtapa({}) === true, "RODANDO a `pendenteNaEtapa`: partida sem placar e sem W.O. está pendente");
-  ok(pendenteNaEtapa({ p1Submitted: true }) === true, "e a que só um atleta lançou também — falta validar");
-  ok(pendenteNaEtapa({ validated: true }) === false, "placar validado NÃO está pendente");
-  ok(pendenteNaEtapa({ rejeitado: true }) === false, "partida anulada não está pendente");
+  ok(partidaEmAberto({}) === true, "RODANDO a `partidaEmAberto`: partida sem placar e sem W.O. está pendente");
+  ok(partidaEmAberto({ p1Submitted: true }) === true, "e a que só um atleta lançou também — falta validar");
+  ok(partidaEmAberto({ validated: true }) === false, "placar validado NÃO está pendente");
+  ok(partidaEmAberto({ rejeitado: true }) === false, "partida anulada não está pendente");
   for (const t of ["culposo", "a_favor", "justificado", "duplo_culposo"]) {
-    ok(pendenteNaEtapa({ woTipo: t }) === false, `W.O. ${t} NÃO está pendente — é o caso Bellini x Renatão / Pedro x João`);
+    ok(partidaEmAberto({ woTipo: t }) === false, `W.O. ${t} NÃO está pendente — é o caso Bellini x Renatão / Pedro x João`);
   }
 
   // O cenário MEDIDO no bh2 em 25/12: 15 validadas + 2 justificado/duplo + 3
@@ -5518,7 +5518,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     { woTipo: "justificado" }, { woTipo: "duplo_culposo" },
     { woTipo: "culposo" }, { woTipo: "a_favor" }, { woTipo: "culposo" },
   ];
-  igual(bh2.filter(pendenteNaEtapa).length, 0, "no estado medido do bh2 a regra dá ZERO pendentes — a aba TEM de mostrar o aviso");
+  igual(bh2.filter(partidaEmAberto).length, 0, "no estado medido do bh2 a regra dá ZERO pendentes — a aba TEM de mostrar o aviso");
 
   // (b) — texto. Janela ancorada em fronteira sintática: da declaração da
   // `AdminEtapa` até a próxima declaração de topo.
@@ -5526,18 +5526,34 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
   const fimEt = fonteSemComentario.indexOf("\nfunction ", iEt + 10);
   ok(iEt > 0 && fimEt > iEt, "a `AdminEtapa` foi localizada");
   const etapa = fonteSemComentario.slice(iEt, fimEt);
-  const usos = (etapa.match(/pendenteNaEtapa\(m\)/g) || []).length;
-  igual(usos, 2, "a `AdminEtapa` lê a `pendenteNaEtapa` nos DOIS lugares — a lista e o teste de vazio — e em nenhum outro");
+  const usos = (etapa.match(/partidaEmAberto\(m\)/g) || []).length;
+  igual(usos, 2, "a `AdminEtapa` lê a `partidaEmAberto` nos DOIS lugares — a lista e o teste de vazio — e em nenhum outro");
   ok(!/!m\.validated && !m\.rejeitado/.test(etapa),
     "e não sobrou cópia enumerada da regra dentro da `AdminEtapa` (era a forma antiga da lista)");
   const iAviso = etapa.indexOf("Nenhuma partida a jogar ou a validar");
   const iGuarda = etapa.indexOf("{!algumaPendente && (");
   ok(iGuarda > 0 && iAviso > iGuarda && iAviso - iGuarda < 400,
     "o aviso \"Nenhuma partida a jogar ou a validar\" existe e é guardado por `!algumaPendente`");
-  ok(/const algumaPendente = state\.keys\.some\(k => state\.matches\.some\(m => m\.keyId === k\.id && pendenteNaEtapa\(m\)\)\)/.test(etapa),
-    "e `algumaPendente` é a MESMA condição que faz cada seção renderizar (partida da chave + `pendenteNaEtapa`)");
+  ok(/const algumaPendente = state\.keys\.some\(k => state\.matches\.some\(m => m\.keyId === k\.id && partidaEmAberto\(m\)\)\)/.test(etapa),
+    "e `algumaPendente` é a MESMA condição que faz cada seção renderizar (partida da chave + `partidaEmAberto`)");
   ok(/state\.matches\.filter\(faltaCalcular\)/.test(etapa),
     "a contagem de \"aguarda processamento\" usa a `faltaCalcular` — a mesma do painel, não uma terceira cópia");
+
+  // ⛔ A DÍVIDA DAS 13 CÓPIAS, paga em 25/12/2026. A regra "em aberto" estava
+  // escrita à mão em 13 telas; a onda do W.O. (15/11 a 21/11) precisou achar
+  // todas, e três varreduras seguidas deixaram uma para trás. Agora a regra mora
+  // na `partidaEmAberto` e estas duas asserções impedem que volte a ser copiada:
+  // (1) o texto da regra aparece UMA vez no app — na própria função;
+  // (2) a função é chamada nos 15 pontos (13 telas + os 2 da `AdminEtapa`). Piso
+  //     contra remoção em massa; quem protege cada ponto são as asserções POR
+  //     PONTO, mais acima, que agora exigem a chamada em vez do texto.
+  // A troca foi provada equivalente antes de entrar: as 13 expressões antigas
+  // contra as novas, em 14.742 combinações de estado, 0 divergências (e o mesmo
+  // verificador acusou 2.368 contra uma cópia sabotada).
+  const copias = (fonteSemComentario.match(/!m\.validated && !m\.rejeitado/g) || []).length;
+  igual(copias, 1, "a regra \"em aberto\" está escrita UMA vez no app — na `partidaEmAberto`; cópia à mão é o que deixou ponto para trás na onda do W.O.");
+  const chamadas = (fonteSemComentario.match(/(?<!function )partidaEmAberto\(m\)/g) || []).length;
+  igual(chamadas, 15, "e a `partidaEmAberto` é chamada nos 15 pontos (13 telas + 2 da aba Etapa)");
 }
 
 process.exit(placar("O segundo circuito"));

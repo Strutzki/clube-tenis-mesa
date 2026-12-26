@@ -11436,19 +11436,27 @@ function AdminEtapa({ state, dispatch }) {
   // em branco. Ver o comentário da `pendenteNaEtapa`.
   const algumaPendente = state.keys.some(k => state.matches.some(m => m.keyId === k.id && pendenteNaEtapa(m)));
   const aguardandoProcessar = state.matches.filter(faltaCalcular).length;
+  const algumaLancada = state.keys.some(k => state.matches.some(m => m.keyId === k.id));
 
   return (
     <div>
       {cartaAberta && <CartaModal athlete={cartaAberta.athlete} posicao={cartaAberta.posicao} onClose={()=>setCartaAberta(null)}/>}
       {!algumaPendente && (
         <Card>
+          {/* Texto revisado pelo agente de Experiência do Admin (25/12/2026):
+              "decidida" é vago para quem não é técnico; o botão de processar só
+              APARECE quando o servidor diz que a rodada está pronta — prometer
+              "fica no Início" mandaria o organizador procurar um botão ausente
+              e concluir de novo que o app quebrou; e a aba se chama "Hist." no
+              menu, não "Histórico". */}
           <div style={{fontSize:13,color:T.offwhite,textAlign:"center",padding:"16px 8px 6px",lineHeight:1.5}}>
-            Nenhuma partida pendente: todas as partidas lançadas estão decididas.
+            {algumaLancada
+              ? "Nenhuma partida a jogar ou a validar: todas já têm resultado (placar validado ou W.O.)."
+              : "Nenhuma partida a jogar ou a validar: ainda não há partida lançada."}
           </div>
           <div style={{fontSize:12,color:"#7d9188",textAlign:"center",padding:"0 8px 14px",lineHeight:1.5}}>
-            {aguardandoProcessar > 0
-              ? `${aguardandoProcessar} ${aguardandoProcessar === 1 ? "partida decidida aguarda" : "partidas decididas aguardam"} processamento — o botão "Processar rodada" fica no Início. Os resultados estão no Histórico.`
-              : "Os resultados estão no Histórico."}
+            {aguardandoProcessar > 0 && <>{aguardandoProcessar} {aguardandoProcessar === 1 ? "partida com resultado aguarda" : "partidas com resultado aguardam"} processamento para os pontos entrarem no ranking. O botão "Processar rodada" aparece no Início quando a rodada estiver pronta.<br/></>}
+            {algumaLancada && "Os resultados ficam na aba Hist. (📋)."}
           </div>
         </Card>
       )}

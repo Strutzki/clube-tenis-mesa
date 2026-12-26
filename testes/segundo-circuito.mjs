@@ -5530,10 +5530,10 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
   igual(usos, 2, "a `AdminEtapa` lê a `pendenteNaEtapa` nos DOIS lugares — a lista e o teste de vazio — e em nenhum outro");
   ok(!/!m\.validated && !m\.rejeitado/.test(etapa),
     "e não sobrou cópia enumerada da regra dentro da `AdminEtapa` (era a forma antiga da lista)");
-  const iAviso = etapa.indexOf("Nenhuma partida pendente");
+  const iAviso = etapa.indexOf("Nenhuma partida a jogar ou a validar");
   const iGuarda = etapa.indexOf("{!algumaPendente && (");
   ok(iGuarda > 0 && iAviso > iGuarda && iAviso - iGuarda < 400,
-    "o aviso \"Nenhuma partida pendente\" existe e é guardado por `!algumaPendente`");
+    "o aviso \"Nenhuma partida a jogar ou a validar\" existe e é guardado por `!algumaPendente`");
   ok(/const algumaPendente = state\.keys\.some\(k => state\.matches\.some\(m => m\.keyId === k\.id && pendenteNaEtapa\(m\)\)\)/.test(etapa),
     "e `algumaPendente` é a MESMA condição que faz cada seção renderizar (partida da chave + `pendenteNaEtapa`)");
   ok(/state\.matches\.filter\(faltaCalcular\)/.test(etapa),

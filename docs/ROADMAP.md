@@ -2682,6 +2682,9 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
   Guardião de Regulamento em 25/12/2026 na revisão da `partidaEmAberto` (CHANGELOG
   25/12 (b)). Todas antigas, nenhuma toca ponto, ranking ou os portões de processar
   e gerar rodada (esses usam a função e estão provados). **Mudam tela — onda própria.**
+  - ✅ **CONSERTADO em 26/12/2026 (`6dbec34`)** na `saudeDasPartidas` — executado na
+    bateria (validada/anulada vencida → 0, em aberto vencida → 1) e mutado (N1–N3 do
+    autor, A do guardião, M1 do supervisor: todas vermelhas). Registro original:
   - **`emRisco`** (`saudeDaRodada`, desde `c0b2020`, 03/08/2026): exclui só o W.O.;
     partida **validada ou anulada** com prazo vencido conta como "🔥 em risco"
     **para sempre**, contradizendo o `partidasEmRisco` do mesmo painel. Conserto:

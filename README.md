@@ -12,7 +12,7 @@ Este arquivo é o **mapa do que existe**. Como mexer sem quebrar está no
 ```bash
 npm install          # só na primeira vez
 npm run dev          # abre o app na sua máquina, em localhost
-npm run teste        # a bateria: 1930 asserções sobre 7 Edge Functions de verdade
+npm run teste        # a bateria: 2315 asserções (25/12/2026) sobre 7 Edge Functions de verdade
 npm run build        # verifica se o app compila
 npm run lint         # confere o estilo do código
 ```
@@ -193,15 +193,16 @@ Levantadas ao mapear o banco em 07/09/2026, sem decisão tomada:
   `PARTICIPAR` e, desde 29/09/2026, no `SESSAO`; `LOGIN` e `RENOVAR` seguem
   descobertos), `circuito-dados`, `anonimizar-atleta` (as duas passaram a rodar
   de verdade em 29/09/2026, nas rodadas de guardiões) e **`backup-clube-tenis-mesa`**
-  (desde 01/10/2026, 31 asserções — é a que **apaga arquivos**). São **1930
-  asserções** em **18 seções**, conferidas em 12/10/2026 — **confira rodando, não
+  (desde 01/10/2026, 31 asserções — é a que **apaga arquivos**). São **2315
+  asserções** em **18 seções**, conferidas em 25/12/2026 — **confira rodando, não
   cite de memória**: este número mudou em **quinze** ondas seguidas, e ficou errado
   **10** vezes aqui (esta linha dizia **627** enquanto a bateria já passava de mil,
   **1149** horas depois de ela chegar a 1357, e **1357** por treze dias enquanto ela
-  ia a 1930). *(E "SEIS" também estava errado: o commit que acrescentou a
+  ia a 1930, e **1930** por dez semanas enquanto ela ia a 2315). *(E "SEIS" também estava errado: o commit que acrescentou a
   `backup-clube-tenis-mesa` a chamou de "a sexta função", contando as da onda e não
-  as da bateria.)* Ver `testes/README.md` — ⚠️ **cuja tabela está incompleta**: lista
-  17 dos 23 arquivos (ver `docs/curadoria-log.md`, 12/10, com o texto pronto).
+  as da bateria.)* Ver `testes/README.md` — cuja tabela ficou **incompleta de 01/10 a 25/12/2026** (17
+  dos 23 arquivos; completada com o texto da curadoria de 12/10). Confira com
+  `for f in testes/*.mjs; do grep -q "\`$(basename $f)\`" testes/README.md || echo "FORA: $f"; done`.
   **O front (`src/App.jsx`) quase não é executado por teste**: o que existe são
   checagens por regex no texto fonte, que registram que um trecho está lá e **não**
   provam comportamento. As **três** exceções são funções **puras** extraídas do

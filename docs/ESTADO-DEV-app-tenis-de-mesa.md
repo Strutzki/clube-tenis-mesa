@@ -7,7 +7,7 @@
 > chegou a documento nenhum); o BH roda **v03-13**, não v03-12; o **`vB-01` está
 > congelado** (3 aceites reais); existe um **2º circuito com atletas reais**
 > (`bh2`, 1ª etapa 01/11/2026); e há **um defeito ativo em produção** no calendário
-> (ROADMAP 1.3). A bateria está em **1930 asserções / 18 seções**, não 1357 / 13. Documento de estado escrito pela sessão de desenvolvimento (pasta do código). **Fonte de verdade continua sendo o app em produção + Supabase**, não este doc. Substitui, em atualidade, o `RETOMADA-app-clube-tenis-mesa.md` de julho (que está superado).
+> (ROADMAP 1.3). A bateria está em **2315 asserções / 18 seções** (conferido em 25/12/2026 sobre `6ae626d`), não 1930 nem 1357 / 13. Documento de estado escrito pela sessão de desenvolvimento (pasta do código). **Fonte de verdade continua sendo o app em produção + Supabase**, não este doc. Substitui, em atualidade, o `RETOMADA-app-clube-tenis-mesa.md` de julho (que está superado).
 
 ## Regra vigente
 - Regulamento **A (rating/CBTM): v03-13** no BH — 1ª rodada até dia **15**, 2ª rodada

@@ -4,15 +4,16 @@
 npm run teste
 ```
 
-Hoje são **1357 asserções, 0 falhas** — conferido pelo Supervisor de Curadoria em
-29/09/2026 (noite), somando as **13 seções** que a bateria imprime, no commit
-`60ccc86`. O `atualizar.sh`
+Hoje são **2315 asserções, 0 falhas** — conferido em 25/12/2026, somando as
+**18 seções** que a bateria imprime, no commit `6ae626d`. O `atualizar.sh`
 roda isso antes de publicar e se recusa a subir com teste vermelho. Confira rodando;
 não cite de memória.
 
 ⚠️ **E este número envelheceu em HORAS.** Ele dizia 1149 (`707c40f`) e as quatro
 rodadas de guardiões que vieram depois o levaram a 1192 → 1196 → 1220 → 1240 → 1320
-→ 1345 → 1357, sem que esta linha andasse. Não existe "recém-conferido": some as
+→ 1345 → 1357, sem que esta linha andasse. E depois ficou **parado em 1357 por quase três
+meses**, enquanto a bateria chegava a 2315 e ganhava cinco seções (as quatro de
+`ataques*.mjs` e a de `backup.mjs`) — quem somasse "as 13 seções" perdia 220. Não existe "recém-conferido": some as
 seções da saída de hoje.
 
 ⚠️ **A tabela abaixo tem de listar TODOS os arquivos** — confira com `ls testes/*.mjs`,
@@ -25,12 +26,14 @@ ficou dizendo "231 asserções" depois de o arquivo chegar a **426**.
 ## O que ela testa — e por que isso é diferente do que havia antes
 
 A bateria **carrega e executa as Edge Functions de verdade**: os mesmos arquivos
-que o `npm run motor:publicar` sobe. Hoje são **SEIS** — `admin-action` (o grosso),
-`athlete-action`, `comprovante-url`, `login-atleta`, `circuito-dados` e
-`anonimizar-atleta` — e `montarMotor({ funcao: "..." })` escolhe
+que o `npm run motor:publicar` sobe. Hoje são **SETE** — `admin-action` (o grosso),
+`athlete-action`, `comprovante-url`, `login-atleta`, `circuito-dados`,
+`anonimizar-atleta` e `backup-clube-tenis-mesa` — e `montarMotor({ funcao: "..." })` escolhe
 qual. Não há cópia da lógica dentro do teste.
-*(Esta linha dizia "quatro" até 29/09/2026 à noite. Conte com
-`grep -rhoE 'funcao: *"[a-z-]+"' testes/*.mjs | sort -u` mais o padrão
+*(Esta linha dizia "quatro" até 29/09/2026 e "SEIS" até 25/12/2026 — a sétima,
+`backup-clube-tenis-mesa`, entrou em 01/10. Conte pelos DOIS caminhos de carga,
+`grep -rhoE 'carregarFuncao\("[a-z-]+"' testes/*.mjs | sort -u` e
+`grep -rhoE 'funcao: *"[a-z-]+"' testes/*.mjs | sort -u`, mais o
 `admin-action`, que é o default do `montarMotor`, em vez de citar daqui — um
 guardião que lê "quatro" subestima a cobertura e pode dispensar asserção que o
 projeto exigiria.)*
@@ -48,15 +51,18 @@ que é útil; não prova nada sobre o código que está no ar.
 | `sistema-b.mjs` | Sistema B: pontos V=2/D=1, W.O. que não anula, bye do ímpar, e a garantia de que um circuito de pontos **nunca** escreve rating |
 | `isolamento.mjs` | Operar um circuito não toca em outro; escopo do organizador; exclusão global × por circuito; virada de temporada; freio do PIN |
 | `permissoes.mjs` | A allowlist do organizador, o portão do financeiro, e o escopo por circuito do `LISTAR_TELEFONES` (inclusive: a ação devolve só `id` e `telefone`) |
-| `segundo-circuito.mjs` | O 2º circuito de ponta a ponta (**426 asserções**, a 2ª maior seção): criação e recibo do servidor, teto fixo, slug `bh` reservado, gravação que falha não responde "sucesso", fila de espera, troca de circuito, auto-validação do placar **por circuito**, recibo de consentimento, a virada de temporada não apagando quem jogou W.O., o contador de W.O. injustificados **derivado**, o **motor de pareamento do Sistema B rodando 6 rodadas completas**, o atleta aprovado conseguindo entrar no app (`SESSAO`), e o circuito de pontos não encostando no rating global. **Acrescentado nas quatro rodadas de guardiões de 29/09/2026:** o **rodízio pelo método do círculo** (`escalaCirculo`) e a rede de segurança dele, o bye descendo pela cauda da tabela no modo grupos, o **porteiro `circuito-dados` rodando de verdade** (PIN, freio, público × privado), a **exclusão de dados** rodando a `anonimizar-atleta` de ponta a ponta, o `SOLICITAR_EXCLUSAO`/`CANCELAR_EXCLUSAO` com sessão do titular, e a seção "**Guardas que a bateria NÃO alcança**", que declara o que NÃO está protegido para ninguém citar como se estivesse |
+| `segundo-circuito.mjs` | O 2º circuito de ponta a ponta (**982 asserções em 25/12/2026, a MAIOR seção** — eram 426 em 29/09): criação e recibo do servidor, teto fixo, slug `bh` reservado, gravação que falha não responde "sucesso", fila de espera, troca de circuito, auto-validação do placar **por circuito**, recibo de consentimento, a virada de temporada não apagando quem jogou W.O., o contador de W.O. injustificados **derivado**, o **motor de pareamento do Sistema B rodando 6 rodadas completas**, o atleta aprovado conseguindo entrar no app (`SESSAO`), e o circuito de pontos não encostando no rating global. **Acrescentado nas quatro rodadas de guardiões de 29/09/2026:** o **rodízio pelo método do círculo** (`escalaCirculo`) e a rede de segurança dele, o bye descendo pela cauda da tabela no modo grupos, o **porteiro `circuito-dados` rodando de verdade** (PIN, freio, público × privado), a **exclusão de dados** rodando a `anonimizar-atleta` de ponta a ponta, o `SOLICITAR_EXCLUSAO`/`CANCELAR_EXCLUSAO` com sessão do titular, e a seção "**Guardas que a bateria NÃO alcança**", que declara o que NÃO está protegido para ninguém citar como se estivesse |
 | `participar-outro-circuito.mjs` | Atleta existente entrando num 2º circuito (`PARTICIPAR` do `login-atleta`, rodando de verdade): aceite do regulamento declarado, versão conferida contra a do circuito, e responsável legal obrigatório para menor de 18 |
 | `onda-06.mjs` | Onda 0.6: desarquivar (e a prova de que o desarquivado volta a ser pareado), as duas guardas de LGPD, a recusa do BH na leitura da cobrança, e o comprovante de W.O. do organizador — este roda a função `comprovante-url` |
 | `mensagens.mjs` | Registro de mensagens enviadas: o motor não pode responder "sucesso" com a gravação falhando |
 | `contador-mensagens.mjs` | O contador de pendentes e os textos da barra de aviso do admin (checagem por regex no fonte do app) |
 | `erros-na-tela.mjs` | Que o app não esconde erro do servidor atrás de um dispatch otimista |
 | `nomes-que-nao-existem.mjs` | Que nenhum teste chame função que não existe |
-| `regulamento-por-circuito.mjs` | Versão de regulamento por circuito, carimbo e re-aceite (a maior seção da bateria) |
+| `regulamento-por-circuito.mjs` | Versão de regulamento por circuito, carimbo e re-aceite (**604 asserções**, a 2ª maior seção — era a maior até o `segundo-circuito.mjs` passar à frente) |
 | `pacote.mjs` | O que está no pacote publicado |
+| `backup.mjs` | A **sétima** Edge Function: `backup-clube-tenis-mesa` rodando de verdade (31 asserções) — cobertura do Modelo B e a retenção de 6 meses. É a função que **apaga arquivos** |
+| `ataques.mjs`, `ataques2.mjs`, `ataques3.mjs`, `ataques4.mjs` | As quatro rodadas de ataque dos Guardiões de Segurança (36 + 63 + 59 + 31 = 189 asserções): escopo de circuito na escrita e na leitura, o `DELETE` do `INSCREVER`, `APLICAR_WO` com `faltosoId` arbitrário, a projeção de colunas, a ordem e o escopo da anonimização, e o escopo do `remove` do bucket. Cada arquivo nomeia o commit que atacou |
+| `mutar.mjs` | **Não faz parte do `npm run teste`.** O **aferidor de mutação**: aplica UMA sabotagem, roda a bateria, restaura pelo git e recusa trabalhar com árvore suja. Saída ≠ 0 conta como vermelho, porque contar linhas de falha dava "0" para arquivo que abortava. É a ferramenta da regra "todo teste novo nasce com teste de mutação" |
 | `ferramentas.mjs` | Asserções e o cenário de partida (atletas, partidas, circuitos com defaults reais) |
 | `carrega-motor.mjs` | Carrega a Edge Function real no Node |
 | `banco-falso.mjs` | Um Supabase em memória que imita o PostgREST |

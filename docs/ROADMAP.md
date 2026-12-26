@@ -2678,6 +2678,24 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
   *(As três cópias são `despachos-do-dia/index.ts:147`, `:160` e `:171`; o `:153`
   usa `.is("wo_tipo", null)` e é imune.)*
 
+- **1.3aa — 🟡 TRÊS CONTAS DO PAINEL QUE NÃO USAM A REGRA "EM ABERTO"**, achadas pelo
+  Guardião de Regulamento em 25/12/2026 na revisão da `partidaEmAberto` (CHANGELOG
+  25/12 (b)). Todas antigas, nenhuma toca ponto, ranking ou os portões de processar
+  e gerar rodada (esses usam a função e estão provados). **Mudam tela — onda própria.**
+  - **`emRisco`** (`saudeDaRodada`, desde `c0b2020`, 03/08/2026): exclui só o W.O.;
+    partida **validada ou anulada** com prazo vencido conta como "🔥 em risco"
+    **para sempre**, contradizendo o `partidasEmRisco` do mesmo painel. Conserto:
+    `partidaEmAberto(m) && …urgent`. Asserções exigidas pelo Supervisor de
+    Regulamento: validada vencida → 0, anulada vencida → 0, em aberto vencida → 1,
+    com "hoje" fixo; mutação voltando ao `if (temWo(m))`. Corrigir junto o comentário
+    da `partidaEmAberto`, que hoje chama o `emRisco` de "outra pergunta".
+  - **`val`** da barra do `saudeDaRodada`: não conta a anulada — trava abaixo de
+    100% com W.O. justificado no Sistema A. **Decisão do Juliano pendente:** a
+    anulada sai do total ou conta como resolvida?
+  - **`pctValidado`**: conta só `validated` — mas é **código morto** (ver 1.3t), então
+    hoje não aparece em tela. Resolver junto com o 1.3t (remover ou ligar).
+  - **Lacuna:** ninguém comparou o portão do front (`naoResolvidos`/
+    `allCurrentValidated`) com a guarda do motor no `PROCESSAR_RODADA`/`AVANCAR_RODADA`.
 - **1.3s — 📐 LIMITE CONHECIDO DAS ASSERÇÕES DE FONTE: elas prendem a linha que
   CALCULA, não a que CONSOME.** Apontado pelo Supervisor de Confiabilidade em
   20/11/2026, na onda das telas, com medição.
@@ -2698,7 +2716,8 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
 
   **E os TRÊS pontos que ainda fazem a pergunta pela metade**, varridos pelo
   Supervisor de Confiabilidade em 20/11/2026 para a próxima onda não os
-  redescobrir — ✅ **os três RESOLVIDOS em 21/11/2026**, na onda do "tem
+  redescobrir — ✅ **os três RESOLVIDOS em 21/11/2026** *(no fonte; **publicados só em
+  25/12/2026**, `100121a` — a árvore revisada ficou 34 dias sem commit)*, na onda do "tem
   resultado?", e os dois primeiros eram defeito de verdade:
   - ✅ **`App.jsx:7441`, o `pendencias:`** — contava `p1Submitted && p2Submitted
     && !validated && !rejeitado`, sem perguntar pelo W.O. **Consertado** com

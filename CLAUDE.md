@@ -78,23 +78,22 @@ Claude. Explique termos técnicos na primeira vez que aparecerem.
 npm run teste
 ```
 
-Hoje são **1930 asserções** (conferido ao vivo pelo Curador em 12/10/2026, somando
-as **18 seções** que a bateria imprime, sobre `0cdb524` + 6 arquivos modificados;
-saída 0).
+Hoje são **2315 asserções** (conferido ao vivo em 25/12/2026, somando as **18
+seções** que a bateria imprime, sobre `6ae626d`; saída 0).
 **Não cite este número de memória.** Ele mudou em **quinze** ondas seguidas, e o
 histórico desta linha é o argumento: dizia **1011**, virou **1149** na auditoria
 multi-circuito de 29/09, **envelheceu em poucas horas** para **1357** nas quatro
 rodadas de guardiões daquela noite — e **ficou treze dias parado em 1357** enquanto
 a onda do piloto real a levava a **1930**
 (1149 → 1192 → 1196 → 1220 → 1240 → 1320 → 1345 → 1357 → 1791 → 1807 → 1814 →
-1839 → 1854 → 1930). Rode `npm run teste` e **some as seções**; não copie daqui.
+1839 → 1854 → 1930 → 2296 → 2312 → 2315 — e o 1930 ficou parado aqui dez semanas). Rode `npm run teste` e **some as seções**; não copie daqui.
 **E o número de SEÇÕES também mudou** — eram 13, são 18: quem somar "as 13 seções"
 hoje perde 220 asserções (as quatro de `ataques*.mjs` e a de `backup.mjs`).
 O `atualizar.sh` roda isso antes de publicar e se recusa a subir com teste
 vermelho. O `testes/README.md` traz o mesmo número, e a tabela de arquivos dele
 tem de listar **todos** os que existem — confira com `ls testes/*.mjs`, não pelo
 número: esta frase já nasceu velha **duas** vezes (27/09, e de novo em 29/09,
-quando `segundo-circuito.mjs` — hoje o 2º maior arquivo da bateria — passou dias
+quando `segundo-circuito.mjs` — hoje (25/12) o MAIOR arquivo da bateria — passou dias
 fora da tabela enquanto este parágrafo afirmava que ela estava completa). Era a
 dívida antiga registrada em `docs/curadoria-indice-app-tenis-de-mesa.md`.
 ⚠️ **E a frase acima sobre o `testes/README.md` também nasceu velha uma terceira
@@ -103,6 +102,9 @@ vez:** entre `707c40f` e `60ccc86` o número dele ficou em 1149 e a contagem do
 **número** não. Conferir a tabela e conferir o número são duas verificações, não
 uma.
 
+✅ **RESOLVIDO EM 25/12/2026: a tabela lista os 23 arquivos** (texto da curadoria de
+12/10, aplicado com o OK do Juliano; números internos recontados). O histórico
+abaixo fica como registro — **a linha de conferência continua valendo**.
 ⛔ **QUARTA VEZ, e agora é a TABELA — conferido pelo Curador em 12/10/2026.** A
 tabela do `testes/README.md` lista **17** arquivos e existem **23**. Estão **fora
 dela**: `ataques.mjs`, `ataques2.mjs`, `ataques3.mjs`, `ataques4.mjs`, `backup.mjs`
@@ -368,11 +370,12 @@ ar** — não presuma que é a do arquivo.
 
 ## Onde as coisas estão
 
-- `src/App.jsx` — **o app inteiro**, ~9.700 linhas. Um arquivo só, React + Vite.
+- `src/App.jsx` — **o app inteiro**, ~13.950 linhas (13.948 em 25/12/2026; dizia ~9.700). Um arquivo só, React + Vite.
 - `supabase/functions/admin-action/index.ts` — **o motor**, ~1.700 linhas. As
   ações do organizador (INICIAR_ETAPA, AVANCAR_RODADA, PROCESSAR_RODADA,
   APLICAR_WO, NOVA_TEMPORADA, financeiro, papéis) saem de um `switch (acao)`.
-  São **47** hoje — **reconferido pelo Curador em 12/10/2026** no commit `0cdb524`,
+  São **48** hoje (25/12/2026, `6ae626d`; a ação nova desde `0cdb524` é **`DESFAZER_WO`**,
+  identificada comparando as duas listas). Eram **47** — **reconferido pelo Curador em 12/10/2026** no commit `0cdb524`,
   rodando o `grep` abaixo. A ação nova desde `60ccc86` é **uma**, e eu a identifiquei
   comparando as duas listas em vez de só comparar os totais: **`LER_JUSTIFICATIVA_WO`**,
   nascida no fechamento do dado de saúde do W.O. (`94570b0`, 01/10/2026 — o caminho
@@ -450,6 +453,10 @@ gravar rating num circuito que não tem rating.
   (mesma convenção do backup de 07/09 acima) antes do próximo deploy — sem
   isso, mesmo o "republicar o código antigo" (a única forma de rollback de
   Edge Function) não teria por onde voltar.
+- ✅ **ENCERRADO — medido em 25/12/2026:** o `admin-action` no ar é a **v69** e o
+  corpo dela tem `meses_temporada` (5×) e `mesesTemporada` (4×); `circuitos.meses_temporada`
+  do `bh2` = `[11, 12, 2]`. O ROADMAP 1.3 está resolvido desde 07/11. **Fica a regra
+  do `{ ok }` do `dispatchAndSync`**, que continua valendo. Registro original abaixo:
 - ⛔ **TERCEIRO EPISÓDIO DE "o fonte não é o que está no ar" — E ESTE ESTÁ ATIVO
   AGORA, COM ATLETAS REAIS.** Achado pelo Curador em 12/10/2026.
   **O sintoma:** o Juliano **acredita** ter configurado os três meses do `bh2`
@@ -493,7 +500,14 @@ gravar rating num circuito que não tem rating.
 - **`atualizar.sh` publica tudo que estiver na pasta.** Desde 07/09/2026 ele
   lista os arquivos e espera você digitar `S` antes de mandar — leia a lista:
   arquivo temporário esquecido ali viaja junto.
-- **A bateria executa SETE Edge Functions e TRÊS recortes puros do app (quatro
+- **A bateria executa SETE Edge Functions e recortes puros do app.** ⚠️ **Em 25/12/2026
+  `grep -n 'new Function' testes/*.mjs` dá 11 (2 + 2 + 7 por arquivo)**, não três: a onda
+  do W.O. extraiu e executa `temWo`, `rotuloWo`, `faltaCalcular`, `temResultado`/
+  `vencedorPorWo`, `seloDoAtleta`, `partidaEmAberto` e, do motor, `aproveitamentoB`; e
+  `regulamento-por-circuito.mjs` executa também `mesDoPar`. **A exceção virou prática** — as
+  quatro condições abaixo continuam sendo o portão de cada uma. O texto a seguir é o de
+  12/10, quando eram três:
+  *(Registro de 12/10:)* **TRÊS recortes puros do app (quatro
   funções).** Reconferido pelo Curador em 12/10/2026 rodando `grep` nos testes, não
   de memória. *(Esta linha dizia "uma única função do app" até 29/09, depois "DUAS"
   até 12/10. O terceiro recorte é o par de **tradutores de atleta**,

@@ -4543,7 +4543,7 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       // As oito que o Guardião de Confiabilidade sabotou e viu passar VERDES.
       ['const { val, emRisco } = saudeDasPartidas(ps, m => {',
        'a barra de progresso da rodada conta o W.O. como resolvido — senão a rodada com W.O. nunca chega a 100%'],
-      ['partidas resolvidas (validadas, W.O. ou anuladas/rejeitadas)',
+      ['partidas resolvidas (validadas, W.O. ou anuladas)',
        'e o RÓTULO dela diz "resolvidas", não "validadas" — dizia "5 de 5 validadas" com quatro validadas e um W.O.'],
       ['const resolvidas = doR.filter(m => m.validated || temWo(m)).length;',
        'o lembrete de calendário conta o W.O. como resolvido'],
@@ -5633,6 +5633,32 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     "a `saudeDaRodada` passa à `saudeDasPartidas` a urgência do prazo CERTO (do placar, se já enviaram; senão, do jogo)");
   ok(!/const (val|emRisco) = ps\.filter/.test(saude),
     "e não sobrou cópia das contas antigas dentro dela");
+}
+
+// ── O "REJEITAR" PLACAR SAIU DA TELA (ROADMAP 1.3ab, 28/12/2026) ─────────────
+// Decisão do Juliano: na divergência quem decide é o administrador (v03-13 e
+// vB-01, Cap. 08), pelo "Imputar resultado". O "❌ Rejeitar" gravava
+// `rejeitado: true` e a partida MORRIA — atleta recusado ao reenviar,
+// processamento a ignorando, nada a reabria. Estas asserções prendem que o app
+// NÃO TEM mais caminho para mandar `VALIDATE_RESULT` com `approved:false`.
+// (Regex de fonte: registra que o botão sumiu; não prova o motor — o motor
+// ainda aceita a recusa, e fechá-la é a 2ª etapa, que exige mais do servidor.)
+{
+  const chamadasValidate = fonteSemComentario.match(/type:"VALIDATE_RESULT",payload:\{[^}]*\}/g) || [];
+  igual(chamadasValidate.length, 1, "o app chama `VALIDATE_RESULT` num ponto só — o Validar");
+  ok(chamadasValidate.every(c => /approved:true/.test(c) && !/approved:false/.test(c)),
+    "e só com `approved:true` — não há mais tela que RECUSE um placar");
+  ok(!/❌ Rejeitar/.test(fonteSemComentario), "o botão \"❌ Rejeitar\" saiu da aba Pendências");
+  ok(!/Motivo de rejeição/.test(fonteSemComentario), "e a caixa \"Motivo de rejeição\" saiu com ele");
+
+  const iV = fonteSemComentario.indexOf("<SecTitle>🔔 Aguardando Validação");
+  const fimV = fonteSemComentario.indexOf("{calculoPendente.length > 0 && <>", iV);
+  ok(iV > 0 && fimV > iV, "o cartão \"Aguardando Validação\" foi localizado, até o bloco seguinte");
+  const cartao = fonteSemComentario.slice(iV, fimV);
+  ok(/<ImputarResultadoForm m=\{m\} p1=\{p1\} p2=\{p2\} dispatch=\{dispatch\} \/>/.test(cartao),
+    "o caminho que fica — \"Imputar resultado\" — continua em CADA partida aguardando validação");
+  ok(/se estiver errado ou divergente, quem decide é você \(regulamento, Cap\. 08\): lance o placar certo em <b>Imputar resultado<\/b>/i.test(cartao),
+    "e a ajuda do cartão manda para o Imputar, não para um Rejeitar que não existe");
 }
 
 process.exit(placar("O segundo circuito"));

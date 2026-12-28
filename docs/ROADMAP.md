@@ -2717,9 +2717,17 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
   - **O regulamento:** v03-13 `:211` e `:231` e vB-01 Cap. 08 dizem que na
     divergência **o administrador decide** / registra o resultado. Nenhum prevê
     anular partida jogada por placar errado.
-  - **Decisão do Juliano pendente:** (a) "Rejeitar" devolve a partida aos atletas
-    (limpa envios, `rejeitado` volta a false, prazo novo); ou (b) "Rejeitar" sai
-    da tela e a divergência se resolve só pelo "Imputar resultado". As duas mexem
+  - ✅ **Decidido pelo Juliano em 28/12/2026: (b), o "Rejeitar" SAI DA TELA** e a
+    divergência se resolve só pelo "Imputar resultado". **1ª etapa (app), 28/12:**
+    botão, caixa de motivo e função removidos; ajuda do cartão e do Imputar
+    reescritas; rótulo da barra volta a "(validadas, W.O. ou anuladas)".
+    **2ª etapa (motor), PENDENTE:** o `VALIDATE_RESULT` ainda ACEITA
+    `approved:false` — uma aba com o app velho ainda anularia. O motor passa a
+    exigir mais ⇒ sobe DEPOIS do app. Os 3 cenários de `segundo-circuito.mjs` que
+    usam `approved:false` para montar "placar recusado" passam a montar o estado
+    direto no banco em memória. Rito completo (motor). Junto: o `ADMIN_IMPUTAR`
+    em partida `rejeitado` (só o W.O. justificado A, depois disso) — decidir e
+    provar EXECUTANDO. As duas mexem
     no motor: rito completo. A barra da rodada (`saudeDasPartidas`) acompanha
     sozinha, porque pergunta à `partidaEmAberto`.
   - Junto, do mesmo parecer (Experiência Admin): com `pct === 100` e ainda há

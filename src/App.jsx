@@ -10347,11 +10347,11 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
                    partidas validadas" com QUATRO validadas e uma decidida por W.O.,
                    que o motor nunca valida. (Guardião de Regulamento, 20/11/2026.)
                    E desde 26/12/2026 a ANULADA também conta (decisão do Juliano): W.O.
-                   justificado do Sistema A (que o "Desfazer W.O." ainda reabre) e placar
-                   que o organizador tocou "Rejeitar" (que NADA reabre — ROADMAP 1.3ab).
-                   "rejeitadas" porque é a palavra do botão e do selo que o organizador
-                   vê; "anuladas" sozinha ele não ligaria ao que fez (Experiência Admin). */}
-              {h.val} de {h.total} partidas resolvidas (validadas, W.O. ou anuladas/rejeitadas)
+                   justificado do Sistema A (que o "Desfazer W.O." reabre). Em 26/12 o
+                   rótulo dizia "anuladas/rejeitadas", por causa do botão "Rejeitar"
+                   placar; o botão saiu em 28/12/2026 (ROADMAP 1.3ab) e a palavra
+                   saiu com ele — não sobra o que o organizador possa rejeitar. */}
+              {h.val} de {h.total} partidas resolvidas (validadas, W.O. ou anuladas)
             </div>
             {h.emRisco > 0 && (
               <div style={{fontSize:12,color:"#c25a45",marginTop:6}}>
@@ -11664,7 +11664,7 @@ function ImputarResultadoForm({ m, p1, p2, dispatch }) {
   return (
     <div style={{marginTop:8,paddingTop:10,borderTop:`1px solid ${T.bordaSuave}`}}>
       <div style={{fontSize:11,color:T.cinza,marginBottom:10}}>
-        Só pra casos extremos (atleta sumiu, disputa sem acordo, W.O.). Isso registra o placar como decisão do admin — fica marcado como "imputado", diferente de uma validação normal.
+        Para placar errado ou divergente, atleta que sumiu ou disputa sem acordo — na divergência quem decide é o administrador (regulamento, Cap. 08). Isso registra o placar como decisão do admin — fica marcado como "imputado", diferente de uma validação normal.
       </div>
       <div style={{display:"flex",gap:10,alignItems:"flex-end",marginBottom:10}}>
         <div style={{textAlign:"center"}}>
@@ -11894,7 +11894,6 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
   // Precisa de telefone pra notificar via WhatsApp depois de decidir um W.O.
   useEffect(() => { garantirTelefones(); }, []);
 
-  const [motivo, setMotivo] = useState({});
   const [desfazerConfirm, setDesfazerConfirm] = useState({});
   const [recusandoWo, setRecusandoWo] = useState({});   // { [solicitacaoId]: bool } — mostra a textarea antes de confirmar
   const [motivoRecusaWo, setMotivoRecusaWo] = useState({});
@@ -11951,9 +11950,13 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
     if (consistent) dispatch({type:"VALIDATE_RESULT",payload:{matchId:m.id,approved:true}});
     else alert("⚠️ Resultados divergentes! Verifique antes de aprovar.");
   }
-  function reject(m) {
-    dispatch({type:"VALIDATE_RESULT",payload:{matchId:m.id,approved:false,motivo:motivo[m.id]||"Resultado inconsistente"}});
-  }
+  // NÃO HÁ MAIS "Rejeitar" placar (decisão do Juliano, 28/12/2026, ROADMAP 1.3ab).
+  // Ele gravava `rejeitado: true` e a partida MORRIA: o atleta não podia reenviar,
+  // o processamento a ignorava e nada a reabria — nem o "Imputar", que grava o
+  // placar sem limpar o `rejeitado`, deixando um resultado que nunca entra no
+  // ranking. E os dois regulamentos dizem o contrário: na divergência, O
+  // ADMINISTRADOR DECIDE (v03-13 Cap. 08; vB-01 Cap. 08) — partida jogada não se
+  // anula por placar errado. O caminho é o "Imputar resultado", logo abaixo.
   function desfazer(m) {
     dispatch({type:"DESFAZER_VALIDACAO",payload:{matchId:m.id}});
     setDesfazerConfirm({...desfazerConfirm,[m.id]:false});
@@ -12223,7 +12226,7 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
       {waiting.length > 0 && <>
         <div id="pend-validar"/>
         <SecTitle>🔔 Aguardando Validação ({waiting.length})</SecTitle>
-        <div style={{fontSize:11,color:"#7d9188",marginBottom:10,lineHeight:1.5}}>Os dois atletas enviaram o placar. Confira: se bater, toque <b>Validar</b>; se estiver errado, <b>Rejeitar</b> (com o motivo). Divergentes você resolve lançando o placar certo.</div>
+        <div style={{fontSize:11,color:"#7d9188",marginBottom:10,lineHeight:1.5}}>Os dois atletas enviaram o placar. Confira: se bater, toque <b>Validar</b>. Se estiver errado ou divergente, quem decide é você (regulamento, Cap. 08): lance o placar certo em <b>Imputar resultado</b>.</div>
         {waiting.map(m => {
           const p1 = state.athletes.find(a=>a.id===m.p1Id);
           const p2 = state.athletes.find(a=>a.id===m.p2Id);
@@ -12247,11 +12250,8 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
                 {p2?.name?.split(" ")[0]}: {s2.score1} × {s2.score2}
                 {match ? <Badge label="✓ Idênticos" color="#6a9d7a"/> : <Badge label="⚠ Divergentes" color="#c25a45"/>}
               </div>
-              {!match && <textarea value={motivo[m.id]||""} onChange={e=>setMotivo({...motivo,[m.id]:e.target.value})} placeholder="Motivo de rejeição..." rows={2}
-                style={{background:"#1C2B27",border:"1px solid rgba(255,255,255,0.1)",borderRadius:8,color:"#F0EAE0",padding:"8px 10px",fontSize:12,width:"100%",marginBottom:8,outline:"none",boxSizing:"border-box",resize:"none"}}/>}
               <div style={{display:"flex",gap:8}}>
                 <Btn small onClick={()=>validate(m)} color="#6a9d7a" disabled={!match}>✅ Validar</Btn>
-                <Btn small onClick={()=>reject(m)} color="#c25a45">❌ Rejeitar</Btn>
               </div>
               <ImputarResultadoForm m={m} p1={p1} p2={p2} dispatch={dispatch} />
             </Card>

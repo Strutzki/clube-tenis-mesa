@@ -12243,7 +12243,9 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
                        era o "Rejeitar"; ele saiu (ROADMAP 1.3ab) e o "não" passa a ser
                        o W.O. — que o motor sabe aplicar nos dois sistemas. (Guardião de
                        Regulamento, NO-GO do ba21c22.) */}
-                  ⏰ Placar enviado fora do prazo — você decide. Se aceitar, toque <b>Validar</b>. Se o resultado não vale (regulamento, Cap. 07), registre <b>W.O.</b> abaixo: {SISTEMA_ATIVO === "B" ? <>"Os dois faltaram" (0 × 0), ou "Justificado" se houver comprovação.</> : <>"Justificado (anula)" — ninguém pontua.</>}
+                  ⏰ Placar enviado fora do prazo — você decide. {SISTEMA_ATIVO === "B"
+                    ? <>Com comprovação, o resultado vale: toque <b>Validar</b> ou lance em <b>Imputar resultado</b>. Sem comprovação, registre <b>W.O.</b> "Os dois faltaram" (0 × 0) — regulamento, Cap. 07.</>
+                    : <>Se aceitar, toque <b>Validar</b>. Se o resultado não vale (regulamento, Cap. 07), registre <b>W.O.</b> abaixo: "Justificado (anula)" — ninguém pontua.</>}
                 </div>
               )}
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>

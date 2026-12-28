@@ -5671,8 +5671,22 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     "o \"Registrar W.O.\" aparece TAMBÉM no cartão \"Aguardando Validação\" — o \"não vale\" do Cap. 07");
   igual((fonteSemComentario.match(/<RegistrarWoInline m=\{m\} p1=\{p1\} p2=\{p2\} dispatch=\{dispatch\} \/>/g) || []).length, 2,
     "e o W.O. está nos DOIS cartões de partida em aberto (Aguardando Validação e Resultado Incompleto)");
-  ok(/Placar enviado fora do prazo — você decide\. Se aceitar, toque <b>Validar<\/b>\. Se o resultado não vale \(regulamento, Cap\. 07\), registre <b>W\.O\.<\/b> abaixo: \{SISTEMA_ATIVO === "B" \? <>"Os dois faltaram" \(0 × 0\), ou "Justificado" se houver comprovação\.<\/> : <>"Justificado \(anula\)" — ninguém pontua\.<\/>\}/.test(cartao),
-    "o aviso de FORA DO PRAZO aponta o caminho do \"não\", por sistema — antes dizia \"você decide se valida ou não\" sem haver o não");
+  // O aviso de FORA DO PRAZO, por sistema. Janela: do aviso até o fim do ternário.
+  const iF = cartao.indexOf("⏰ Placar enviado fora do prazo — você decide.");
+  ok(iF > 0, "o aviso de fora do prazo foi localizado no cartão");
+  const aviso = cartao.slice(iF, cartao.indexOf("</>}", iF) + 4);
+  const [ramoB, ramoA] = aviso.split(/\n\s*: <>/);
+  ok(/SISTEMA_ATIVO === "B"/.test(ramoB || "") && !!ramoA, "o aviso tem os dois ramos, B e A");
+  // Sistema B — vB-01 :80: "sem comprovação vira duplo injustificado (0/0); com
+  // comprovação, o admin imputa o resultado". O "Justificado" do B (1 × 2) é um
+  // W.O. com UM faltoso — usá-lo aqui inventaria um faltoso e trocaria o placar
+  // jogado por 2 a 1 fixo. Era o texto de 56752b4; o Guardião de Regulamento achou.
+  ok(/Com comprovação, o resultado vale: toque <b>Validar<\/b> ou lance em <b>Imputar resultado<\/b>\. Sem comprovação, registre <b>W\.O\.<\/b> "Os dois faltaram" \(0 × 0\)/.test(ramoB),
+    "Sistema B: com comprovação, VALE (Validar ou Imputar); sem, \"Os dois faltaram\" 0 × 0 — vB-01 Cap. 07");
+  ok(!/Justificado/.test(ramoB), "e o ramo B NÃO oferece \"Justificado\" — o vB-01 não manda isso no fora do prazo");
+  // Sistema A — v03-13 :194: resultado inválido, partida não computada.
+  ok(/Se o resultado não vale \(regulamento, Cap\. 07\), registre <b>W\.O\.<\/b> abaixo: "Justificado \(anula\)" — ninguém pontua\./.test(ramoA),
+    "Sistema A: o \"não vale\" é o \"Justificado (anula)\" — v03-13 Cap. 07, resultado inválido");
   ok(/Se o resultado não vale \(fora do prazo, partida que não aconteceu\), registre <b>W\.O\.<\/b>\./.test(cartao),
     "e a ajuda do cartão diz o mesmo");
   // As promessas de "rejeitar" que sobravam em texto do organizador (C3).

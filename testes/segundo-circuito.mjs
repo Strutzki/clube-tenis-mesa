@@ -5659,6 +5659,35 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     "o caminho que fica — \"Imputar resultado\" — continua em CADA partida aguardando validação");
   ok(/se estiver errado ou divergente, quem decide é você \(regulamento, Cap\. 08\): lance o placar certo em <b>Imputar resultado<\/b>/i.test(cartao),
     "e a ajuda do cartão manda para o Imputar, não para um Rejeitar que não existe");
+
+  // NO-GO do Guardião de Regulamento sobre ba21c22: tirar o Rejeitar tirou também
+  // o único "NÃO VALE" que o organizador tinha — e o regulamento o exige: placar
+  // fora do prazo é RESULTADO INVÁLIDO no A (v03-13 Cap. 07, :194) e vira duplo
+  // injustificado no B sem comprovação (vB-01 :80). Sem botão, a partida ficava
+  // em aberto e TRAVAVA o processamento da rodada. O caminho é o W.O., que o
+  // motor aplica nos dois sistemas (Justificado anula no A; "Os dois faltaram"
+  // 0×0 no B) — o mesmo componente do cartão "Resultado Incompleto".
+  ok(/<RegistrarWoInline m=\{m\} p1=\{p1\} p2=\{p2\} dispatch=\{dispatch\} \/>/.test(cartao),
+    "o \"Registrar W.O.\" aparece TAMBÉM no cartão \"Aguardando Validação\" — o \"não vale\" do Cap. 07");
+  igual((fonteSemComentario.match(/<RegistrarWoInline m=\{m\} p1=\{p1\} p2=\{p2\} dispatch=\{dispatch\} \/>/g) || []).length, 2,
+    "e o W.O. está nos DOIS cartões de partida em aberto (Aguardando Validação e Resultado Incompleto)");
+  ok(/Placar enviado fora do prazo — você decide\. Se aceitar, toque <b>Validar<\/b>\. Se o resultado não vale \(regulamento, Cap\. 07\), registre <b>W\.O\.<\/b> abaixo: \{SISTEMA_ATIVO === "B" \? <>"Os dois faltaram" \(0 × 0\), ou "Justificado" se houver comprovação\.<\/> : <>"Justificado \(anula\)" — ninguém pontua\.<\/>\}/.test(cartao),
+    "o aviso de FORA DO PRAZO aponta o caminho do \"não\", por sistema — antes dizia \"você decide se valida ou não\" sem haver o não");
+  ok(/Se o resultado não vale \(fora do prazo, partida que não aconteceu\), registre <b>W\.O\.<\/b>\./.test(cartao),
+    "e a ajuda do cartão diz o mesmo");
+  // As promessas de "rejeitar" que sobravam em texto do organizador (C3).
+  ok(!/validar ou rejeitar/i.test(fonteSemComentario),
+    "nenhum texto do organizador promete mais \"validar ou rejeitar\" (eram três: Início, bloqueio do Processar, atalho de Pendências)");
+  ok(/acao:"Validar, imputar ou W\.O\."/.test(fonteSemComentario), "o atalho da lista de pendências diz as três saídas");
+  ok(/\(validar, imputar o placar ou registrar W\.O\.\) antes de poder processar/.test(fonteSemComentario),
+    "e o cartão do Início também");
+  ok(/sem resultado — validar, imputar o placar ou registrar W\.O\. \(veja/.test(fonteSemComentario),
+    "e o bloqueio do \"Processar rodada\" também");
+
+  // B2 (Experiência Admin): o Imputar virou o caminho NORMAL da divergência, e o
+  // selo vermelho "⚠️ Imputado pelo admin" dizia "algo deu errado".
+  ok(/m\.imputadoPeloAdmin \? T\.madeira : T\.verde2/.test(fonteSemComentario) && /m\.imputadoPeloAdmin \? "Placar definido pelo admin"/.test(fonteSemComentario),
+    "o selo da partida imputada é neutro: \"Placar definido pelo admin\", na cor de marca, não em vermelho");
 }
 
 process.exit(placar("O segundo circuito"));

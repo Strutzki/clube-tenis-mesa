@@ -10281,7 +10281,7 @@ function AdminDashboard({ setAcaoErro, state, setTab, dispatch, chamarAdminActio
           ) : (
             <>
               <div style={{fontSize:13,fontWeight:700,color:"#D85A30",marginBottom:6}}>📅 Rodada {calRodada.r}: prazo fechou{calRodada.prazo ? ` (${fmtDate(calRodada.prazo)})` : ""}</div>
-              <div style={{fontSize:12,color:"#9db3a8",marginBottom:10}}>Faltam {calRodada.pendentes} de {calRodada.total} (validar ou rejeitar) antes de poder processar.</div>
+              <div style={{fontSize:12,color:"#9db3a8",marginBottom:10}}>Faltam {calRodada.pendentes} de {calRodada.total} (validar, imputar o placar ou registrar W.O.) antes de poder processar.</div>
               <Btn onClick={()=>setTab("pendencias")} color="#D85A30">Resolver pendências</Btn>
             </>
           )}
@@ -11609,7 +11609,7 @@ function ProcessarRodadaButton({ round, pendentes, bloqueadoPorRodadaAnterior, n
 
       {naoResolvidos > 0 ? (
         <div style={{fontSize:11,color:T.vermelho}}>
-          🔒 Bloqueado: ainda tem {naoResolvidos} partida{naoResolvidos>1?"s":""} desta rodada sem validar ou rejeitar (veja "Aguardando Validação"/"Resultado Incompleto" acima). Resolva todas antes de processar — pra não divulgar um ranking parcial.
+          🔒 Bloqueado: ainda tem {naoResolvidos} partida{naoResolvidos>1?"s":""} desta rodada sem resultado — validar, imputar o placar ou registrar W.O. (veja "Aguardando Validação"/"Resultado Incompleto" acima). Resolva todas antes de processar — pra não divulgar um ranking parcial.
         </div>
       ) : bloqueadoPorRodadaAnterior ? (
         <div style={{fontSize:11,color:T.vermelho}}>
@@ -11664,7 +11664,7 @@ function ImputarResultadoForm({ m, p1, p2, dispatch }) {
   return (
     <div style={{marginTop:8,paddingTop:10,borderTop:`1px solid ${T.bordaSuave}`}}>
       <div style={{fontSize:11,color:T.cinza,marginBottom:10}}>
-        Para placar errado ou divergente, atleta que sumiu ou disputa sem acordo — na divergência quem decide é o administrador (regulamento, Cap. 08). Isso registra o placar como decisão do admin — fica marcado como "imputado", diferente de uma validação normal.
+        Para placar errado ou divergente, atleta que sumiu ou disputa sem acordo — na divergência quem decide é o administrador (regulamento, Cap. 08). Isso registra o placar como decisão do admin — no histórico ele aparece como "Placar definido pelo admin", diferente de uma validação normal.
       </div>
       <div style={{display:"flex",gap:10,alignItems:"flex-end",marginBottom:10}}>
         <div style={{textAlign:"center"}}>
@@ -12010,7 +12010,7 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
     inscricoesNovas.length && { icon:"📝", txt:`${inscricoesNovas.length} inscrição(ões) nova(s)`, acao:"Aprovar", cor:"#9C6F3E", tab:"inscricoes" },
     pedidosExclusao.length && { icon:"🗑️", txt:`${pedidosExclusao.length} pedido(s) de exclusão de dados`, acao:"Finalizar", cor:T.vermelho, id:"pend-exclusao" },
     pendentesWo.length && { icon:"📨", txt:`${pendentesWo.length} solicitação(ões) de W.O.`, acao:"Aprovar ou recusar", cor:T.madeira, id:"pend-wo" },
-    waiting.length && { icon:"🔔", txt:`${waiting.length} placar(es) para conferir`, acao:"Validar ou rejeitar", cor:T.verde2, id:"pend-validar" },
+    waiting.length && { icon:"🔔", txt:`${waiting.length} placar(es) para conferir`, acao:"Validar, imputar ou W.O.", cor:T.verde2, id:"pend-validar" },
     rodadasProntas.length && { icon:"🧮", txt: rodadasProntas.length === 1 ? `Rodada ${rodadasProntas[0]} pronta (prazo fechou)` : `${rodadasProntas.length} rodadas prontas pra fechar`, acao: SISTEMA_ATIVO === "B" ? "Processar pontos" : "Processar rating", cor:T.terracota, id:"pend-calculo" },
     incompletosVencidos.length && { icon:"⏰", txt:`${incompletosVencidos.length} jogo(s) sem placar com prazo vencido`, acao:"Cobrar / lançar / W.O.", cor:T.vermelho, id:"pend-incompleto" },
   ].filter(Boolean);
@@ -12226,7 +12226,7 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
       {waiting.length > 0 && <>
         <div id="pend-validar"/>
         <SecTitle>🔔 Aguardando Validação ({waiting.length})</SecTitle>
-        <div style={{fontSize:11,color:"#7d9188",marginBottom:10,lineHeight:1.5}}>Os dois atletas enviaram o placar. Confira: se bater, toque <b>Validar</b>. Se estiver errado ou divergente, quem decide é você (regulamento, Cap. 08): lance o placar certo em <b>Imputar resultado</b>.</div>
+        <div style={{fontSize:11,color:"#7d9188",marginBottom:10,lineHeight:1.5}}>Os dois atletas enviaram o placar. Confira: se bater, toque <b>Validar</b>. Se estiver errado ou divergente, quem decide é você (regulamento, Cap. 08): lance o placar certo em <b>Imputar resultado</b>. Se o resultado não vale (fora do prazo, partida que não aconteceu), registre <b>W.O.</b>.</div>
         {waiting.map(m => {
           const p1 = state.athletes.find(a=>a.id===m.p1Id);
           const p2 = state.athletes.find(a=>a.id===m.p2Id);
@@ -12237,7 +12237,13 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
               <div style={{fontSize:13,fontWeight:700,color:"#F0EAE0",marginBottom:8}}>Rodada {m.round}</div>
               {m.foraDoPrazo && (
                 <div style={{fontSize:11,fontWeight:700,color:"#f0b060",background:"rgba(216,90,48,0.14)",border:"1px solid rgba(216,90,48,0.4)",borderRadius:8,padding:"6px 10px",marginBottom:8,lineHeight:1.4}}>
-                  ⏰ Placar enviado fora do prazo — você decide se valida ou não.
+                  {/* Regulamento, Cap. 07: placar fora do prazo é RESULTADO INVÁLIDO no
+                       Sistema A (v03-13 :194, partida não computada) e vira duplo
+                       injustificado no B sem comprovação (vB-01 :80). Até 28/12 o "não"
+                       era o "Rejeitar"; ele saiu (ROADMAP 1.3ab) e o "não" passa a ser
+                       o W.O. — que o motor sabe aplicar nos dois sistemas. (Guardião de
+                       Regulamento, NO-GO do ba21c22.) */}
+                  ⏰ Placar enviado fora do prazo — você decide. Se aceitar, toque <b>Validar</b>. Se o resultado não vale (regulamento, Cap. 07), registre <b>W.O.</b> abaixo: {SISTEMA_ATIVO === "B" ? <>"Os dois faltaram" (0 × 0), ou "Justificado" se houver comprovação.</> : <>"Justificado (anula)" — ninguém pontua.</>}
                 </div>
               )}
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
@@ -12254,6 +12260,8 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
                 <Btn small onClick={()=>validate(m)} color="#6a9d7a" disabled={!match}>✅ Validar</Btn>
               </div>
               <ImputarResultadoForm m={m} p1={p1} p2={p2} dispatch={dispatch} />
+              {/* O "não vale" do regulamento (Cap. 07) — ver o aviso de fora do prazo acima. */}
+              <RegistrarWoInline m={m} p1={p1} p2={p2} dispatch={dispatch} />
             </Card>
           );
         })}
@@ -12551,8 +12559,8 @@ function MatchCard({ m, state, admin=false, currentAthleteId }) {
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
         <span style={{fontFamily:T.mono,fontSize:10,color:T.cinza,letterSpacing:1.5,textTransform:"uppercase"}}>Rodada {m.round}</span>
         {decididoPorPlacar && (
-          <span style={{fontFamily:T.mono,fontSize:9,fontWeight:700,color: m.imputadoPeloAdmin ? T.vermelho : T.verde2,letterSpacing:0.8,textTransform:"uppercase"}}>
-            {m.imputadoPeloAdmin ? "⚠️ Imputado pelo admin" : `✓ ${m.validadoPorAdmin ? "Admin aprovou" : "Validado"}`}
+          <span style={{fontFamily:T.mono,fontSize:9,fontWeight:700,color: m.imputadoPeloAdmin ? T.madeira : T.verde2,letterSpacing:0.8,textTransform:"uppercase"}}>
+            {m.imputadoPeloAdmin ? "Placar definido pelo admin" : `✓ ${m.validadoPorAdmin ? "Admin aprovou" : "Validado"}`}
           </span>
         )}
         {m.rejeitado && (

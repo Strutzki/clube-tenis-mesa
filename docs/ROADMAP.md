@@ -2727,7 +2727,24 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     usam `approved:false` para montar "placar recusado" passam a montar o estado
     direto no banco em memória. Rito completo (motor). Junto: o `ADMIN_IMPUTAR`
     em partida `rejeitado` (só o W.O. justificado A, depois disso) — decidir e
-    provar EXECUTANDO. As duas mexem
+    provar EXECUTANDO.
+  - ⛔ **E A 2ª ETAPA GANHOU UMA GUARDA DE CONTABILIDADE** — medida EXECUTANDO o
+    motor pelo Guardião de Regulamento (NO-GO do `ba21c22`, 28/12/2026): o
+    `VALIDATE_RESULT approved:true` e o `ADMIN_IMPUTAR_RESULTADO` NÃO recusam
+    partida já processada e regravam `calculado:false`. Num circuito B com uma
+    partida 3×1: processa → A1 2 pts/1 V, A2 1 pt/1 D (certo); imputar ou validar
+    DE NOVO e reprocessar → **A1 4 pts/2 V, A2 2 pts/2 D — pontos do nada**. A
+    tela não chega lá (o Imputar só aparece em partida aberta), mas o motor é a
+    autoridade. Mesma classe da guarda que o `APLICAR_WO` ganhou em 15/11.
+    Exigido: recusar `calculado` nas duas ações (409); no `ADMIN_IMPUTAR` recusar
+    também `rejeitado` e partida com `wo_tipo`; cada guarda com cenário executado
+    e mutação.
+  - **1ª etapa, 2ª versão** (mesmo NO-GO): o "não vale" do Cap. 07 (placar fora
+    do prazo; resultado falso) ficava SEM BOTÃO e travava a rodada — o
+    "Registrar W.O." passou a aparecer também no cartão "Aguardando Validação";
+    o aviso de fora do prazo aponta o caminho por sistema; os três textos que
+    ainda prometiam "validar ou rejeitar" foram reescritos. B3 da Experiência
+    Admin (destacar o Imputar quando os placares divergem) fica como sugestão. As duas mexem
     no motor: rito completo. A barra da rodada (`saudeDasPartidas`) acompanha
     sozinha, porque pergunta à `partidaEmAberto`.
   - Junto, do mesmo parecer (Experiência Admin): com `pct === 100` e ainda há

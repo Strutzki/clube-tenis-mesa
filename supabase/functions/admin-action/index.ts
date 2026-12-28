@@ -530,6 +530,22 @@ const ORG_PARTICIPANTE_FIELDS: Record<string, string[]> = {
   APLICAR_WO: ["faltosoId", "beneficiarioId"],
 };
 
+// Partida FECHADA nao recebe placar: processada, com W.O. ou anulada. Usada pelo
+// `VALIDATE_RESULT` e pelo `ADMIN_IMPUTAR_RESULTADO` -- o porque esta no comentario
+// do `VALIDATE_RESULT` (ROADMAP 1.3ab). Devolve o motivo da recusa, ou null.
+// A ordem importa so para a mensagem: o justificado do Sistema A tem `wo_tipo` E
+// `rejeitado`, e a saida dele e o "Desfazer W.O.".
+async function motivoPartidaFechada(matchId: string): Promise<{ status: number; erro: string } | null> {
+  const { data: m, error } = await supabase.from("partidas")
+    .select("calculado,rejeitado,wo_tipo").eq("id", matchId).maybeSingle();
+  if (error) throw error;
+  if (!m) return { status: 404, erro: "Partida não encontrada" };
+  if (m.calculado) return { status: 409, erro: "A rodada já foi processada: o resultado desta partida já está no ranking e não pode ser lançado de novo." };
+  if (m.wo_tipo) return { status: 409, erro: "Esta partida tem W.O. registrado. Para lançar um placar, desfaça o W.O. primeiro." };
+  if (m.rejeitado) return { status: 409, erro: "Esta partida foi anulada e não recebe placar." };
+  return null;
+}
+
 function confrontosDaTemporada(partidas: any[]): Set<string> {
   const set = new Set<string>();
   partidas.forEach((m) => {
@@ -1728,27 +1744,51 @@ Deno.serve(async (req) => {
         return jsonResponse({ sucesso: true, dados: { status: "ativo", pendenteCircuito: true } });
       }
 
+      // ⛔ O "RECUSAR PLACAR" (`approved: false`) SAIU — ROADMAP 1.3ab, decisao do
+      // Juliano em 28/12/2026 ("sair da tela"). Ele gravava `rejeitado: true`, e
+      // NADA reabria a partida: o atleta era recusado ao reenviar (`athlete-action`),
+      // o `PROCESSAR_RODADA` filtra `rejeitado = false`, o `DESFAZER_WO` so reabre o
+      // justificado do Sistema A. Uma partida jogada morria por um toque, e nenhum
+      // dos dois regulamentos preve isso: na divergencia QUEM DECIDE E O
+      // ADMINISTRADOR (v03-13 :211/:231; vB-01 Cap. 08) -> `ADMIN_IMPUTAR_RESULTADO`;
+      // resultado que nao vale (Cap. 07) -> `APLICAR_WO`.
+      // O botao saiu do app em `ba21c22`..`e8e5a62` (publicado 28/12). O motor
+      // aperta DEPOIS, porque passa a EXIGIR mais: uma aba aberta com o app velho
+      // ouve esta recusa em vez de anular a partida.
+      //
+      // ⛔ E A GUARDA DE CONTABILIDADE, medida EXECUTANDO o motor pelo Guardiao de
+      // Regulamento (NO-GO do `ba21c22`): validar ou imputar DE NOVO uma partida ja
+      // processada regravava `calculado: false`, e o reprocessamento somava a
+      // partida outra vez — B 3x1: 2/1 pontos virou 4/2. Pontos do nada. E a mesma
+      // classe da guarda que o `APLICAR_WO` ganhou em 15/11. A tela nao chega la (o
+      // Validar e o Imputar so aparecem em partida aberta, `partidaEmAberto`), mas o
+      // motor e a autoridade.
+      // Junto, as duas outras formas de partida FECHADA: com W.O. (o placar seria
+      // gravado e ignorado — o `PROCESSAR_RODADA` trata W.O. noutro ramo) e anulada
+      // (`rejeitado`: validar gravaria `validado: true` numa partida que nunca entra
+      // no ranking, sem ninguem saber). As tres guardas estao em
+      // `motivoPartidaFechada`, compartilhada com o `ADMIN_IMPUTAR_RESULTADO`.
       case "VALIDATE_RESULT": {
-        const { matchId, approved, motivo } = payload || {};
+        const { matchId, approved } = payload || {};
         if (!matchId) return jsonResponse({ sucesso: false, erro: "matchId é obrigatório" }, 400);
-        if (typeof approved !== "boolean") return jsonResponse({ sucesso: false, erro: "approved (boolean) é obrigatório" }, 400);
-
-        if (approved) {
-          const { data: match, error: errMatch } = await supabase.from("partidas").select("p1_placar1,p1_placar2,p2_placar1,p2_placar2").eq("id", matchId).single();
-          if (errMatch) throw errMatch;
-          if (!match) return jsonResponse({ sucesso: false, erro: "Partida não encontrada" }, 404);
-          const consistente = match.p1_placar1 === match.p2_placar1 && match.p1_placar2 === match.p2_placar2;
-          if (!consistente) return jsonResponse({ sucesso: false, erro: "Placares divergentes entre os dois atletas — verifique antes de aprovar." }, 409);
-          const now = new Date().toISOString();
-          const { error } = await supabase.from("partidas").update({
-            placar1: match.p1_placar1, placar2: match.p1_placar2,
-            validado: true, validado_por_admin: true, admin_aprovado_em: now, calculado: false,
-          }).eq("id", matchId);
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.from("partidas").update({ rejeitado: true, motivo_rejeicao: motivo }).eq("id", matchId);
-          if (error) throw error;
+        if (approved === false) {
+          return jsonResponse({ sucesso: false, erro: "Recusar o placar não existe mais. Placar errado ou divergente: use “Imputar resultado”. Resultado que não vale: registre W.O. Recarregue a página para ver os botões atuais." }, 400);
         }
+        if (approved !== true) return jsonResponse({ sucesso: false, erro: "approved (boolean) é obrigatório" }, 400);
+        const fechadaV = await motivoPartidaFechada(String(matchId));
+        if (fechadaV) return jsonResponse({ sucesso: false, erro: fechadaV.erro }, fechadaV.status);
+
+        const { data: match, error: errMatch } = await supabase.from("partidas").select("p1_placar1,p1_placar2,p2_placar1,p2_placar2").eq("id", matchId).single();
+        if (errMatch) throw errMatch;
+        if (!match) return jsonResponse({ sucesso: false, erro: "Partida não encontrada" }, 404);
+        const consistente = match.p1_placar1 === match.p2_placar1 && match.p1_placar2 === match.p2_placar2;
+        if (!consistente) return jsonResponse({ sucesso: false, erro: "Placares divergentes entre os dois atletas — verifique antes de aprovar." }, 409);
+        const now = new Date().toISOString();
+        const { error } = await supabase.from("partidas").update({
+          placar1: match.p1_placar1, placar2: match.p1_placar2,
+          validado: true, validado_por_admin: true, admin_aprovado_em: now, calculado: false,
+        }).eq("id", matchId);
+        if (error) throw error;
         return jsonResponse({ sucesso: true });
       }
 
@@ -1756,6 +1796,8 @@ Deno.serve(async (req) => {
         const { matchId, score1, score2 } = payload || {};
         if (!matchId) return jsonResponse({ sucesso: false, erro: "matchId é obrigatório" }, 400);
         if (typeof score1 !== "number" || typeof score2 !== "number") return jsonResponse({ sucesso: false, erro: "score1 e score2 (números) são obrigatórios" }, 400);
+        const fechadaI = await motivoPartidaFechada(String(matchId));
+        if (fechadaI) return jsonResponse({ sucesso: false, erro: fechadaI.erro }, fechadaI.status);
         const now = new Date().toISOString();
         const { error } = await supabase.from("partidas").update({
           placar1: score1, placar2: score2,

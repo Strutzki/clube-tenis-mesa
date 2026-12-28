@@ -5193,7 +5193,10 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       const { banco, motor } = await cenarioDuplo("B");
       const pd = banco.tabelas.partidas.find(x => x.id === "jd");
       pd.placar1 = 3; pd.placar2 = 0; pd.validado = true;
-      await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CD, matchId: "jd", approved: false, motivo: "placar inventado" });
+      // LEGADO: desde a v70 o motor RECUSA `approved:false` (ROADMAP 1.3ab), então a
+      // partida recusada é montada direto no banco — é a forma que uma recusa feita
+      // ANTES da v70 deixou gravada, e é ela que este cenário protege.
+      pd.rejeitado = true; pd.motivo_rejeicao = "placar inventado";
       igual(banco.acha("partidas", x => x.id === "jd")?.rejeitado, true, "(antes: o organizador RECUSOU o placar)");
       const r = await comoAdmin(motor, "DESFAZER_WO", { circuitoId: CD, matchId: "jd" });
       ok(r.corpo?.sucesso !== true, "desfazer W.O. numa partida que não tem W.O. é RECUSADO");
@@ -5214,7 +5217,10 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       const { banco, motor } = await cenarioDuplo("B");
       const pd = banco.tabelas.partidas.find(x => x.id === "jd");
       pd.placar1 = 3; pd.placar2 = 0; pd.validado = true;
-      await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CD, matchId: "jd", approved: false, motivo: "placar inventado" });
+      // LEGADO: desde a v70 o motor RECUSA `approved:false` (ROADMAP 1.3ab), então a
+      // partida recusada é montada direto no banco — é a forma que uma recusa feita
+      // ANTES da v70 deixou gravada, e é ela que este cenário protege.
+      pd.rejeitado = true; pd.motivo_rejeicao = "placar inventado";
       await comoAdmin(motor, "APLICAR_WO", { circuitoId: CD, matchId: "jd", tipo: "duplo_culposo" });
       igual(banco.acha("partidas", x => x.id === "jd")?.wo_tipo, "duplo_culposo", "(antes: a partida tem W.O. E placar recusado)");
       const r = await comoAdmin(motor, "DESFAZER_WO", { circuitoId: CD, matchId: "jd" });
@@ -5288,7 +5294,10 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
       const { banco, motor } = await cenarioDuplo("B");
       const pd = banco.tabelas.partidas.find(x => x.id === "jd");
       pd.placar1 = 3; pd.placar2 = 0; pd.validado = true;
-      await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CD, matchId: "jd", approved: false, motivo: "W.O. Justificado" });
+      // LEGADO: desde a v70 o motor RECUSA `approved:false` (ROADMAP 1.3ab), então a
+      // partida recusada é montada direto no banco — é a forma que uma recusa feita
+      // ANTES da v70 deixou gravada, e é ela que este cenário protege.
+      pd.rejeitado = true; pd.motivo_rejeicao = "W.O. Justificado";
       const m0 = banco.acha("partidas", x => x.id === "jd");
       igual(m0?.rejeitado, true, "(antes: placar RECUSADO, com a frase sentinela como motivo)");
       igual(m0?.wo_tipo, null, "(e sem W.O. nenhum na partida)");
@@ -5712,6 +5721,154 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
   // selo vermelho "⚠️ Imputado pelo admin" dizia "algo deu errado".
   ok(/m\.imputadoPeloAdmin \? T\.madeira : T\.verde2/.test(fonteSemComentario) && /m\.imputadoPeloAdmin \? "Placar definido pelo admin"/.test(fonteSemComentario),
     "o selo da partida imputada é neutro: \"Placar definido pelo admin\", na cor de marca, não em vermelho");
+}
+
+
+secao("PARTIDA FECHADA NÃO RECEBE PLACAR — o motor recusa o \"Recusar\" e o lançamento em dobro (ROADMAP 1.3ab, 2ª etapa) — RODANDO o motor");
+{
+  // 1ª etapa (28/12/2026): o "❌ Rejeitar" saiu da TELA. Esta é a 2ª: o MOTOR, que
+  // é a autoridade, deixa de aceitar o `approved:false` (uma aba com o app velho
+  // ainda anularia a partida) e passa a recusar placar em partida FECHADA —
+  // processada, com W.O. ou anulada.
+  // A guarda do processado foi MEDIDA executando o motor pelo Guardião de
+  // Regulamento (NO-GO do `ba21c22`): validar ou imputar de novo uma partida já
+  // processada e reprocessar dava, num 3×1 do Sistema B, 4 pontos/2 vitórias ao
+  // vencedor e 2 pontos/2 derrotas ao perdedor. Pontos do nada.
+  const CF = "cf000000-0000-4000-8000-0000000000cf";
+  const F1 = "fe000000-0000-4000-8000-000000000001";
+  const F2 = "fe000000-0000-4000-8000-000000000002";
+  const cenario = async (sistema, camposPartida = {}) => {
+    const cid = sistema === "B" ? CF : BH;
+    return montarMotor({
+      circuitos: [
+        circuito(BH, { regulamento_versao: "v03-13" }),
+        circuito(CF, { slug: "fechada", sistema: "B", pareamento: "sorteio", regulamento_versao: "vB-01", fase: "etapa" }),
+      ],
+      atletas: [atleta(F1, { rating: 500 }), atleta(F2, { rating: 500 })],
+      circuito_atletas: [
+        { circuito_id: cid, atleta_id: F1, status: "ativo", saldo_temp: 0, vitorias: 0, derrotas: 0 },
+        { circuito_id: cid, atleta_id: F2, status: "ativo", saldo_temp: 0, vitorias: 0, derrotas: 0 },
+      ],
+      partidas: [partida("pf", { circuito_id: cid, atleta1_id: F1, atleta2_id: F2, rodada: 1,
+        p1_placar1: 3, p1_placar2: 1, p2_placar1: 3, p2_placar2: 1, ...camposPartida })],
+    });
+  };
+  const daPartida = (banco) => banco.acha("partidas", x => x.id === "pf");
+  const noCirc = (banco, id) => banco.acha("circuito_atletas", c => c.circuito_id === CF && c.atleta_id === id);
+
+  // ── 1. o "Recusar" não existe mais no motor ──
+  {
+    const { banco, motor } = await cenario("B");
+    const antes = JSON.stringify(daPartida(banco));
+    const r = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: false, motivo: "placar errado" });
+    ok(r.corpo?.sucesso !== true, "`VALIDATE_RESULT` com approved:false é RECUSADO — o app velho numa aba aberta não anula mais a partida");
+    igual(r.status, 400, "com 400");
+    ok(/Imputar resultado/.test(r.corpo?.erro || "") && /W\.O\./.test(r.corpo?.erro || ""),
+      "e a mensagem aponta as duas saídas que o regulamento dá: Imputar e W.O.");
+    igual(JSON.stringify(daPartida(banco)), antes, "e a partida fica byte-idêntica — nada de `rejeitado`");
+  }
+
+  // ── 2. a contabilidade fechada: processada não recebe placar de novo ──
+  {
+    const { banco, motor } = await cenario("B");
+    const rv = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
+    ok(rv.corpo?.sucesso === true, `(antes: a partida aberta é validada — erro: ${JSON.stringify(rv.corpo?.erro)})`);
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CF, round: 1 });
+    igual(daPartida(banco)?.calculado, true, "(antes: a rodada foi processada)");
+    igual(noCirc(banco, F1)?.saldo_temp, 2, "(antes: vencedor com 2 pontos)");
+    igual(noCirc(banco, F2)?.saldo_temp, 1, "(antes: perdedor com 1 ponto)");
+
+    const rV2 = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
+    igual(rV2.status, 409, "VALIDAR de novo uma partida JÁ PROCESSADA é recusado com 409");
+    const rI2 = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 1 });
+    igual(rI2.status, 409, "IMPUTAR numa partida JÁ PROCESSADA também é recusado com 409");
+    igual(daPartida(banco)?.calculado, true, "e a partida continua calculada — a recusa não regrava `calculado: false`");
+
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CF, round: 1 });
+    igual(noCirc(banco, F1)?.saldo_temp, 2, "reprocessar NÃO soma de novo: o vencedor segue com 2 pontos (eram 4 sem a guarda)");
+    igual(noCirc(banco, F1)?.vitorias, 1, "e 1 vitória (eram 2)");
+    igual(noCirc(banco, F2)?.saldo_temp, 1, "o perdedor segue com 1 ponto (eram 2)");
+    igual(noCirc(banco, F2)?.derrotas, 1, "e 1 derrota (eram 2)");
+  }
+
+  // ── 3. partida com W.O. não recebe placar: desfaça o W.O. antes ──
+  {
+    const { banco, motor } = await cenario("B");
+    await comoAdmin(motor, "APLICAR_WO", { circuitoId: CF, matchId: "pf", tipo: "culposo", faltosoId: F1, beneficiarioId: F2 });
+    igual(daPartida(banco)?.wo_tipo, "culposo", "(antes: W.O. registrado)");
+    const rI = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 0 });
+    igual(rI.status, 409, "IMPUTAR numa partida com W.O. é recusado — o placar seria gravado e IGNORADO pelo processamento");
+    ok(/desfaça o W\.O\./.test(rI.corpo?.erro || ""), "e a mensagem diz o caminho: desfazer o W.O. primeiro");
+    const rV = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
+    igual(rV.status, 409, "VALIDAR também");
+    const m = daPartida(banco);
+    igual(m?.placar1, null, "e nenhum placar foi gravado");
+    igual(m?.validado, false, "nem a partida virou validada");
+    igual(m?.wo_tipo, "culposo", "o W.O. fica como estava");
+    // e o caminho que a mensagem promete funciona de ponta a ponta
+    await comoAdmin(motor, "DESFAZER_WO", { circuitoId: CF, matchId: "pf" });
+    const rOk = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 0 });
+    ok(rOk.corpo?.sucesso === true, `depois de desfazer o W.O., o IMPUTAR passa (erro: ${JSON.stringify(rOk.corpo?.erro)})`);
+  }
+
+  // ── 4. o justificado do Sistema A (anula: `rejeitado` + `wo_tipo`) ──
+  {
+    const { banco, motor } = await cenario("A");
+    await comoAdmin(motor, "APLICAR_WO", { circuitoId: BH, matchId: "pf", tipo: "justificado" });
+    igual(daPartida(banco)?.rejeitado, true, "(antes: o justificado do Sistema A anulou a partida)");
+    const rI = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: BH, matchId: "pf", score1: 3, score2: 1 });
+    igual(rI.status, 409, "IMPUTAR na partida anulada por W.O. justificado é recusado — antes gravava `validado: true` numa partida que nunca entra no ranking");
+    ok(/desfaça o W\.O\./.test(rI.corpo?.erro || ""), "e a mensagem aponta o Desfazer W.O., que é a saída deste caso");
+    const rV = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: BH, matchId: "pf", approved: true });
+    igual(rV.status, 409, "VALIDAR também");
+    igual(daPartida(banco)?.validado, false, "e a partida segue não validada");
+  }
+
+  // ── 5. o placar recusado ANTES da v70 (legado: `rejeitado` sem W.O.) ──
+  {
+    const { banco, motor } = await cenario("B", { rejeitado: true, motivo_rejeicao: "placar inventado" });
+    const rI = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 1 });
+    igual(rI.status, 409, "IMPUTAR numa partida anulada (recusa antiga) é recusado");
+    const rV = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
+    igual(rV.status, 409, "VALIDAR também");
+    igual(daPartida(banco)?.validado, false, "e nada é gravado");
+  }
+
+  // ── 6. a guarda não pode virar parede: corrigir ANTES de processar continua ──
+  {
+    const { banco, motor } = await cenario("B");
+    const r1 = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 2 });
+    ok(r1.corpo?.sucesso === true, `IMPUTAR numa partida aberta passa (erro: ${JSON.stringify(r1.corpo?.erro)})`);
+    const r2 = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 1, score2: 3 });
+    ok(r2.corpo?.sucesso === true, "e imputar DE NOVO, antes de processar, também — é a correção de lado invertido");
+    igual(daPartida(banco)?.placar1, 1, "com o placar corrigido gravado");
+    await comoAdmin(motor, "DESFAZER_VALIDACAO", { circuitoId: CF, matchId: "pf" });
+    const r3 = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
+    ok(r3.corpo?.sucesso === true, "e depois de desfazer a validação, validar o que os atletas enviaram passa");
+  }
+
+  // ── 7. a sonda do Supervisor de Regulamento (28/12/2026), agora asserção ──
+  // W.O. numa partida com os DOIS placares enviados e fora do prazo — é o caso do
+  // aviso "⏰ Placar enviado fora do prazo" da tela, cuja saída sem comprovação é o W.O.
+  {
+    const { banco, motor } = await cenario("B", { fora_do_prazo: true });
+    const r = await comoAdmin(motor, "APLICAR_WO", { circuitoId: CF, matchId: "pf", tipo: "duplo_culposo" });
+    ok(r.corpo?.sucesso === true, `Sistema B: W.O. duplo sobre placar fora do prazo é aceito (erro: ${JSON.stringify(r.corpo?.erro)})`);
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CF, round: 1 });
+    igual(noCirc(banco, F1)?.saldo_temp, 0, "Sistema B: o placar enviado não pontua — 0 ponto para um");
+    igual(noCirc(banco, F2)?.saldo_temp, 0, "e 0 para o outro (vB-01 Cap. 07, \"Ambos injustificados | 0 | 0\")");
+    igual(noCirc(banco, F1)?.wo_culposos_temporada, 1, "e 1 W.O. injustificado para um");
+    igual(noCirc(banco, F2)?.wo_culposos_temporada, 1, "e 1 para o outro");
+  }
+  {
+    const { banco, motor } = await cenario("A", { fora_do_prazo: true });
+    const r = await comoAdmin(motor, "APLICAR_WO", { circuitoId: BH, matchId: "pf", tipo: "justificado" });
+    ok(r.corpo?.sucesso === true, `Sistema A: W.O. justificado sobre placar fora do prazo é aceito (erro: ${JSON.stringify(r.corpo?.erro)})`);
+    igual(daPartida(banco)?.rejeitado, true, "Sistema A: a partida é ANULADA (v03-13 Cap. 07, resultado inválido)");
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: BH, round: 1 });
+    igual(banco.acha("atletas", a => a.id === F1)?.rating, 500, "e o rating do primeiro fica intacto");
+    igual(banco.acha("atletas", a => a.id === F2)?.rating, 500, "e o do segundo também");
+  }
 }
 
 process.exit(placar("O segundo circuito"));

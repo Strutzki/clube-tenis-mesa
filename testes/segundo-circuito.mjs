@@ -5685,8 +5685,18 @@ secao("W.O. DUPLO — ninguém jogou, ninguém ganha (vB-01 Cap. 07) — RODANDO
     "Sistema B: com comprovação, VALE (Validar ou Imputar); sem, \"Os dois faltaram\" 0 × 0 — vB-01 Cap. 07");
   ok(!/Justificado/.test(ramoB), "e o ramo B NÃO oferece \"Justificado\" — o vB-01 não manda isso no fora do prazo");
   // Sistema A — v03-13 :194: resultado inválido, partida não computada.
-  ok(/Se o resultado não vale \(regulamento, Cap\. 07\), registre <b>W\.O\.<\/b> abaixo: "Justificado \(anula\)" — ninguém pontua\./.test(ramoA),
-    "Sistema A: o \"não vale\" é o \"Justificado (anula)\" — v03-13 Cap. 07, resultado inválido");
+  // Sistema A — v03-13 :194 é CATEGÓRICO: "Registro fora do prazo (após 24h) →
+  // RESULTADO INVÁLIDO". O texto de e852bd2 dizia "Se aceitar, toque Validar"
+  // PRIMEIRO e sem critério — invertia o padrão da regra (Supervisor de
+  // Regulamento, REVISAR, 28/12/2026). A regra vem primeiro; o Validar é a
+  // exceção NOMEADA (tolerância de 24h; Cap. 08 :231, um dos dois no prazo).
+  ok(/Pelo regulamento \(Cap\. 07\), placar registrado após a tolerância de 24h do prazo <b>não vale<\/b>: registre <b>W\.O\.<\/b> abaixo, "Justificado \(anula\)" — ninguém pontua\./.test(ramoA),
+    "Sistema A: a REGRA vem primeiro — após 24h não vale, W.O. \"Justificado (anula)\" (v03-13 Cap. 07 :194)");
+  ok(/<b>Validar<\/b> só cabe dentro das 24h, ou se um dos dois registrou no prazo \(Cap\. 08\)/.test(ramoA),
+    "e o Validar aparece só como exceção nomeada (24h; Cap. 08)");
+  ok(ramoA.indexOf("não vale") >= 0 && ramoA.indexOf("Validar") > ramoA.indexOf("não vale"),
+    "e o Validar NUNCA vem antes da regra — o texto não convida a validar resultado inválido");
+  ok(!/Se aceitar, toque/.test(ramoA), "o convite \"Se aceitar, toque Validar\" saiu do ramo A");
   ok(/Se o resultado não vale \(fora do prazo, partida que não aconteceu\), registre <b>W\.O\.<\/b>\./.test(cartao),
     "e a ajuda do cartão diz o mesmo");
   // As promessas de "rejeitar" que sobravam em texto do organizador (C3).

@@ -2739,6 +2739,21 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     Exigido: recusar `calculado` nas duas ações (409); no `ADMIN_IMPUTAR` recusar
     também `rejeitado` e partida com `wo_tipo`; cada guarda com cenário executado
     e mutação.
+  - **Pergunta ao Juliano (Supervisor de Regulamento, 28/12/2026):** o v03-13 :194
+    diz "Registro fora do prazo (após 24h) → RESULTADO INVÁLIDO", mas não diz **24h
+    contadas de quê**. E o app marca `fora_do_prazo` assim que a data passa do
+    prazo (`athlete-action` ~512), sem as 24h, e basta UM atleta atrasar. A tela do
+    Sistema A cita "tolerância de 24h" sem dizer o ponto de partida — não cabe ao
+    agente interpretar. Só afeta circuito do Sistema A (hoje só o BH, encerrado).
+  - **Baixa severidade (Supervisor Admin):** a mensagem de WhatsApp da partida
+    imputada diz "Resultado Confirmado" (`case "resultados"`) sem ramificar por
+    `imputadoPeloAdmin` — usar "Placar definido pela organização". E o Imputar não
+    mostra o resumo "Fulano 3 × 1 Ciclano" antes de confirmar (inversão de lados;
+    reversível pelo Desfazer).
+  - **2ª etapa — virar asserção:** a sonda do Supervisor de Regulamento (W.O. sobre
+    partida com os dois placares enviados e `fora_do_prazo`: B duplo → 0/0 e 1 W.O.
+    injustificado cada; A justificado → anulada, rating intacto) deve entrar na
+    bateria com mutação.
   - **1ª etapa, 2ª versão** (mesmo NO-GO): o "não vale" do Cap. 07 (placar fora
     do prazo; resultado falso) ficava SEM BOTÃO e travava a rodada — o
     "Registrar W.O." passou a aparecer também no cartão "Aguardando Validação";

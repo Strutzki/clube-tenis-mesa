@@ -12245,7 +12245,7 @@ function AdminPendencias({ state, dispatch, setTab, telefones, garantirTelefones
                        Regulamento, NO-GO do ba21c22.) */}
                   ⏰ Placar enviado fora do prazo — você decide. {SISTEMA_ATIVO === "B"
                     ? <>Com comprovação, o resultado vale: toque <b>Validar</b> ou lance em <b>Imputar resultado</b>. Sem comprovação, registre <b>W.O.</b> "Os dois faltaram" (0 × 0) — regulamento, Cap. 07.</>
-                    : <>Se aceitar, toque <b>Validar</b>. Se o resultado não vale (regulamento, Cap. 07), registre <b>W.O.</b> abaixo: "Justificado (anula)" — ninguém pontua.</>}
+                    : <>Pelo regulamento (Cap. 07), placar registrado após a tolerância de 24h do prazo <b>não vale</b>: registre <b>W.O.</b> abaixo, "Justificado (anula)" — ninguém pontua. <b>Validar</b> só cabe dentro das 24h, ou se um dos dois registrou no prazo (Cap. 08).</>}
                 </div>
               )}
               <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>

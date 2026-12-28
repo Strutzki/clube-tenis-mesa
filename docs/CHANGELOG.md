@@ -5,6 +5,70 @@ Formato: **data — o quê** (versão do edge/regulamento, notas).
 
 ---
 
+### 2026-12-28 — O "❌ Rejeitar" placar sai da tela (ROADMAP 1.3ab, 1ª etapa)
+
+**App só** (`ba21c22` + `56752b4` + `e852bd2` + `e8e5a62`). **Nenhuma Edge Function muda.**
+**Nenhuma migração.** Pacote `index-NE7x9XWc.js` → **`index-CSNAHqIU.js`** (conferido com
+`curl -sL`: 0× "❌ Rejeitar", 0× "Motivo de rejeição", textos novos presentes).
+
+- **Decisão do Juliano, 28/12/2026:** o Rejeitar gravava `rejeitado: true` e a partida
+  morria (atleta recusado ao reenviar, processamento a ignorava, nada a reabria). Os
+  regulamentos (v03-13 e vB-01, Cap. 08): na divergência, **o administrador decide** —
+  pelo **Imputar resultado**. Medido em 26/12: zero placares rejeitados no banco.
+- **NO-GO do Guardião de Regulamento** sobre `ba21c22`: sem o Rejeitar, o "não vale" do
+  Cap. 07 (placar fora do prazo, resultado falso) ficava sem botão e travava a rodada →
+  o **🏳️ Registrar W.O.** passou a aparecer também no cartão "Aguardando Validação".
+- **Aviso de fora do prazo, por sistema:** B (vB-01 :80) — com comprovação o resultado
+  vale (Validar ou Imputar), sem comprovação "Os dois faltaram" 0 × 0; A (v03-13 :194) —
+  a regra primeiro (após 24h não vale → "Justificado (anula)"), Validar só como exceção
+  nomeada (REVISAR do Supervisor de Regulamento). ⚠️ **A tela assume "24h a partir do fim
+  do prazo da rodada"** — o regulamento não diz de onde contam; pergunta ao Juliano no
+  ROADMAP 1.3ab. Só afeta Sistema A (hoje só o BH, encerrado).
+- Selo da imputada: "Placar definido pelo admin", cor de marca (era vermelho). Três textos
+  "validar ou rejeitar" reescritos. Barra: "(validadas, W.O. ou anuladas)".
+- Bateria **18 seções / 2361 / 0** (+16); 17 mutações do autor, todas vermelhas.
+  Vereditos: Confiabilidade GO, Regulamento GO (após NO-GO e GO-com-condições),
+  Experiência Admin GO-com-condições (atendidas); os três supervisores APROVADO em `e8e5a62`.
+- **Smoke ao vivo (28/12):** bh2, Início e Pendências sem erro de console; nenhuma partida
+  com os dois placares enviados hoje, então o cartão novo só se vê quando o primeiro par
+  enviar. PIN cancelado, nada escrito.
+- **⚠️ 2ª ETAPA PENDENTE — o fonte do motor NÃO mudou ainda, mas o ar aceita o que a tela
+  não manda mais:** o `VALIDATE_RESULT` ainda aceita `approved:false` (uma aba velha
+  ainda rejeita até recarregar). A 2ª etapa recusa isso **e** ganha a guarda de
+  contabilidade (validar/imputar de novo partida processada **dobra pontos** — medido
+  executando o motor). Ver ROADMAP 1.3ab.
+- **Volta atrás:** `git revert --no-edit e8e5a62 e852bd2 56752b4 ba21c22 && git push origin main`.
+
+---
+
+### 2026-12-26 — As barras da rodada param de mentir (ROADMAP 1.3aa)
+
+**App só** (`6dbec34` + `fca4457`; docs `6ae626d`, `de2582c`, `93a6e57`). **Nenhuma
+Edge Function muda.** **Nenhuma migração.** Pacote `index-dL-lU6G5.js` →
+**`index-NE7x9XWc.js`** (conferido com `curl -sL`, rótulo novo presente no pacote).
+
+- **"N de M partidas resolvidas"** passa a contar a **anulada** — decisão do Juliano em
+  26/12/2026. Antes, rodada do Sistema A com W.O. justificado travava abaixo de 100%.
+  Rótulo: "(validadas, W.O. ou anuladas/rejeitadas)" — "rejeitadas" é a palavra do botão
+  que o organizador conhece (Experiência Admin).
+- **"🔥 em risco"** deixa de contar partida validada ou anulada — o vermelho eterno que
+  existia desde `c0b2020` (03/08/2026).
+- As duas contas moram em `saudeDasPartidas(ps, urgente)`, pura, executada pela bateria
+  com o "hoje" injetado. Bateria **18 seções / 2338 asserções / 0 falhas**; mutações
+  6 (autor) + 3 (Guardião de Regulamento) + 4 (Supervisor de Regulamento) + 1 (Supervisor
+  de Confiabilidade), todas vermelhas.
+- Vereditos: Confiabilidade GO, Regulamento GO, Experiência Admin GO-com-condições (rótulo,
+  atendida) — os três supervisores APROVADO, sobre `fca4457`.
+- **Smoke ao vivo (26/12):** Início do BH — Rodadas 5 e 6 "6 de 6", rótulo novo; Início do
+  bh2 — Rodadas 3 e 4 "5 de 5", e o cartão "🧮 Rodada 4 validada, mas ainda não
+  processada" aparece logo abaixo (o que atenua o item C). Console sem erro nos dois.
+  O pedido de PIN do Início foi cancelado, nada escrito.
+- **Fica aberto (ROADMAP 1.3ab):** o "❌ Rejeitar" placar é terminal, sem confirmação, e os
+  regulamentos não preveem isso — **zero casos no banco** hoje; decisão do Juliano pendente.
+- **Volta atrás:** `git revert --no-edit fca4457 6dbec34 && git push origin main`.
+
+---
+
 ### 2026-12-25 (b) — A regra "partida em aberto" passa a existir uma vez só
 
 **App só** (`9c987fb` + `01438d7`). **Nenhuma Edge Function muda.** **Nenhuma migração.**

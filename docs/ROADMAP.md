@@ -2739,6 +2739,15 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     Exigido: recusar `calculado` nas duas ações (409); no `ADMIN_IMPUTAR` recusar
     também `rejeitado` e partida com `wo_tipo`; cada guarda com cenário executado
     e mutação.
+  - ✅ **RESPONDIDO pelo Juliano em 28/12/2026: "acabou o prazo não tem tolerância".**
+    No **Sistema B** já é assim (vB-01 :80, "não registrada no prazo", sem tolerância)
+    e o app já marca `fora_do_prazo` assim que a data passa. No **Sistema A** o texto
+    ACEITO (v03-13 :194) diz "após 24h" — e texto aceito não se reescreve (CLAUDE.md,
+    regra 7). ⇒ **A decisão entra na v03-14** (remover o "(após 24h)", com aviso e
+    re-aceite), a criar quando abrir um circuito novo do Sistema A; nenhum circuito A
+    roda hoje (o BH encerrou). Até lá a tela do A segue fiel à v03-13. Junto, na
+    v03-14: tirar da tela a exceção "dentro das 24h".
+    Registro da pergunta original:
   - **Pergunta ao Juliano (Supervisor de Regulamento, 28/12/2026):** o v03-13 :194
     diz "Registro fora do prazo (após 24h) → RESULTADO INVÁLIDO", mas não diz **24h
     contadas de quê**. E o app marca `fora_do_prazo` assim que a data passa do

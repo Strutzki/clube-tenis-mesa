@@ -2833,6 +2833,20 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     - **"Mudei de ideia" pelo `APLICAR_WO` justificado** deixa o pedido como
       "recusado" e a mensagem ao atleta como "não aprovada"; o organizador avisa à
       mão, e nenhuma tela lhe diz que esse é o caminho.
+    - ⚠️ **W.O. DUPLO seguido de justificativa aprovada dá vitória a quem faltou**
+      (Supervisor de Regulamento, 29/12/2026, medido rodando o motor, Sistema B):
+      `APLICAR_WO duplo_culposo` → um dos dois pede justificativa → aprovar →
+      processar = o OUTRO faltoso fica com **2 pontos e 1 vitória sem ter jogado**,
+      e o injustificado dele some da contagem. **Já existia antes da v70** (o
+      beneficiário vinha do `adversario_id` do pedido, com o mesmo efeito); é da
+      família do **1.3h** ("ambos justificados"), que não cobre o duplo. Conserto
+      barato: o `RESPONDER_WO` recusar aprovar quando a partida já tem
+      `duplo_culposo`, ou `justificado` com o outro atleta como faltoso. E o
+      **vB-01 não tem a linha** "os dois faltaram, um justificou" no Cap. 07 —
+      ela vai no **vB-02** (regra 7). **Decisão do Juliano.**
+    - Em B, aprovar pedido sobre partida **anulada** (`rejeitado`) grava `wo_tipo`
+      sem efeito (o processamento ignora anuladas). Quase inalcançável desde que o
+      "Recusar" do Validar saiu; registro.
     - **`APLICAR_WO` sem gravação condicional** (Guardião de Regulamento, 2ª rodada):
       tem a guarda `calculado` → 409, mas o `update` não repete a pergunta — a mesma
       janela de milissegundos que a v70 fechou no Validar, Imputar e `RESPONDER_WO`.

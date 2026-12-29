@@ -6161,6 +6161,49 @@ secao("A TERCEIRA PORTA DOS PONTOS DO NADA — aprovar justificativa de W.O. con
     ok(r.corpo?.sucesso !== true, "responder, do circuito BH, um pedido do circuito de pontos é recusado");
     igual(daSol(banco)?.status, "pendente", "e o pedido do outro circuito fica intocado");
   }
+  {
+    // Sem oráculo (Guardião de Segurança, 2ª rodada): de fora, um pedido de OUTRO
+    // circuito responde EXATAMENTE como um id que não existe — senão o organizador
+    // de X descobre, pelo 409 "já foi respondida", o que acontece nos pedidos de Y.
+    const { banco, motor } = await cenarioW("B", { sol: { status: "aprovado" } });
+    const alheio = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: BH, id: "sw", aprovado: true });
+    const inexistente = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: BH, id: "nao-existe", aprovado: true });
+    igual(alheio.status, 404, "pedido de outro circuito (já respondido lá) dá 404, não 409");
+    igual(JSON.stringify(alheio.corpo), JSON.stringify(inexistente.corpo), "e a resposta é byte-idêntica à de um id que não existe");
+    igual(daSol(banco)?.status, "aprovado", "e o pedido alheio fica como estava");
+  }
+  {
+    // A PARTIDA de outro circuito, dentro de um pedido do MEU circuito (Guardião de
+    // Segurança, 2ª rodada, provado de ponta a ponta): o `SOLICITAR_WO` não exige
+    // sessão nem confere o circuito da partida (ROADMAP 0.7.1), e o `matchId` do
+    // `RESPONDER_WO` é opcional — então a guarda de escopo de fora NÃO vê esta
+    // partida. A única barreira é a conferência do circuito da partida lida do
+    // pedido; sem ela, o organizador de X grava W.O. numa partida de Y.
+    const { banco, motor } = await montarMotor({
+      circuitos: [
+        circuito(BH, { regulamento_versao: "v03-13" }),
+        circuito(CW, { slug: "porta-wo", sistema: "B", pareamento: "sorteio", regulamento_versao: "vB-01", fase: "etapa" }),
+      ],
+      atletas: [atleta(W1, { rating: 500 }), atleta(W2, { rating: 500 }),
+        atleta("we000000-0000-4000-8000-0000000000aa", { telefone: "31955554444", pin_hash: await pinGuardado("4433") })],
+      circuito_atletas: [W1, W2].map(a => ({ circuito_id: BH, atleta_id: a, status: "ativo", saldo_temp: 0, vitorias: 0, derrotas: 0 })),
+      partidas: [partida("py", { circuito_id: BH, atleta1_id: W1, atleta2_id: W2, rodada: 1 })],
+      outras: { circuito_organizadores: [{ circuito_id: CW, atleta_id: "we000000-0000-4000-8000-0000000000aa" }] },
+    });
+    const atl = await carregarFuncao("athlete-action", banco);
+    await atl.chamar({ acao: "SOLICITAR_WO", payload: { circuitoId: CW, id: "forj", matchId: "py", athleteId: W1, justificativa: "x" } });
+    const forj = banco.acha("solicitacoes_wo", x => x.id === "forj");
+    ok(!!forj, "(cenário: o pedido forjado, no meu circuito apontando a partida do outro, existe — se um dia o SOLICITAR_WO o recusar, troque por fixture)");
+    const antes = JSON.stringify(banco.acha("partidas", x => x.id === "py"));
+    for (const ator of ["organizador", "admin"]) {
+      const r = ator === "admin"
+        ? await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "forj", aprovado: true })
+        : await comoOrganizador(motor, "31955554444", "4433", "RESPONDER_WO", { circuitoId: CW, id: "forj", aprovado: true });
+      igual(r.status, 409, `[${ator}] aprovar pedido do meu circuito que aponta partida de OUTRO circuito dá 409`);
+      igual(JSON.stringify(banco.acha("partidas", x => x.id === "py")), antes, `[${ator}] e a partida do outro circuito fica byte-idêntica`);
+      igual(banco.acha("solicitacoes_wo", x => x.id === "forj")?.status, "pendente", `[${ator}] e o pedido continua pendente`);
+    }
+  }
 }
 
 process.exit(placar("O segundo circuito"));

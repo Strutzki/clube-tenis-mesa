@@ -36,7 +36,7 @@ O organizador vê hoje as **mesmas 8 abas** do super-admin. No dia a dia dele, b
 | Ação do organizador | Tem volta hoje? | Proposta |
 |---|---|---|
 | Validar placar | ✅ **Desfazer** (até processar a rodada) | Manter. |
-| Rejeitar placar | ✅ reversível (valida de novo) | Manter. |
+| Rejeitar placar | ✅ reversível (valida de novo) | Manter. ⛔ **Saiu em 28/12/2026** (ROADMAP 1.3ab): o ✅ era falso — a partida recusada não reabria nunca. A divergência se resolve pelo Imputar; o resultado que não vale, pelo W.O. |
 | Registrar pagamento | ✅ **Estornar** | Manter. |
 | Arquivar atleta | ✅ reversível (reativar) | **CONFIRMADO em 27/09/2026**: o ✅ era falso — o botão chamava `EDITAR_ATLETA`, que o organizador não tem. Agora existe `DESARQUIVAR_ATLETA`, na allowlist (Onda 0.6.3, no ar na v62). |
 | Configs (inscrições, público, auto-validar…) | ✅ é só religar | Manter. |
@@ -74,7 +74,7 @@ Revisado com o Juliano, uma a uma. Aplicado na fonte do `admin-action` (allowlis
 | 7 | Público/privado | ✅ **Mantido** |
 | 8 | Config geral (nome/datas) | ✅ **Mantido** |
 
-Também mantidos (operacional): iniciar etapa, avançar/processar rodada, validar/rejeitar/imputar/desfazer placar, W.O., aprovar/incluir/recusar inscrição, arquivar atleta, auto-validação, inscrições abertas, mensagens.
+Também mantidos (operacional): iniciar etapa, avançar/processar rodada, validar/imputar/desfazer placar (o "rejeitar" saiu em 28/12/2026 — ver a tabela), W.O., aprovar/incluir/recusar inscrição, arquivar atleta, auto-validação, inscrições abertas, mensagens.
 
 **Feito na fonte:** removidos de `ACOES_ORG` → `EXCLUIR_ATLETA`, `ABRIR_PROXIMA_TEMPORADA`, `CANCELAR_PROXIMA` (e `DEFINIR_RODADAS`, que já era ação bloqueada). Os itens 4 e 6 (financeiro) seguem na lista por ora e viram **condicionais ao flag** na Fatia 2 abaixo.
 

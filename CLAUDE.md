@@ -60,7 +60,7 @@ Claude. Explique termos técnicos na primeira vez que aparecerem.
 
    ⛔ **E O PORTÃO PASSOU A MORDER: o `vB-01` SAIU DA JANELA DE EDIÇÃO.** Rodado
    pelo Curador em 12/10/2026, o resultado é: `bh` → `v03-3` (8), **`v03-13` (4)**,
-   `v03-12` (1), `v03-11` (1), `v03-5` (1); **`bh2` → `vB-01` (3)**. O acervo
+   `v03-12` (1), `v03-11` (1), `v03-5` (1); **`bh2` → `vB-01` (3)** *(e **11** em 28/12/2026, medido pelo Guardião Jurídico na revisão da v70 — o número cresce a cada inscrição; rode a consulta)*. O acervo
    afirmava, e por isso está corrigido em
    `docs/curadoria-indice-app-tenis-de-mesa.md`, que *"o `vB-01` tem ZERO aceites
    gravados … e é por isso que aquela edição pôde ser feita no lugar"*. **Três
@@ -78,15 +78,15 @@ Claude. Explique termos técnicos na primeira vez que aparecerem.
 npm run teste
 ```
 
-Hoje são **2315 asserções** (conferido ao vivo em 25/12/2026, somando as **18
-seções** que a bateria imprime, sobre `6ae626d`; saída 0).
-**Não cite este número de memória.** Ele mudou em **quinze** ondas seguidas, e o
+Hoje são **2465 asserções** (conferido ao vivo em 29/12/2026, somando as **18
+seções** que a bateria imprime, sobre `1d2d1df`; saída 0).
+**Não cite este número de memória.** Ele mudou em **dezessete** ondas seguidas, e o
 histórico desta linha é o argumento: dizia **1011**, virou **1149** na auditoria
 multi-circuito de 29/09, **envelheceu em poucas horas** para **1357** nas quatro
 rodadas de guardiões daquela noite — e **ficou treze dias parado em 1357** enquanto
 a onda do piloto real a levava a **1930**
 (1149 → 1192 → 1196 → 1220 → 1240 → 1320 → 1345 → 1357 → 1791 → 1807 → 1814 →
-1839 → 1854 → 1930 → 2296 → 2312 → 2315 — e o 1930 ficou parado aqui dez semanas). Rode `npm run teste` e **some as seções**; não copie daqui.
+1839 → 1854 → 1930 → 2296 → 2312 → 2315 → 2361 → 2465 — e o 1930 ficou parado aqui dez semanas). Rode `npm run teste` e **some as seções**; não copie daqui.
 **E o número de SEÇÕES também mudou** — eram 13, são 18: quem somar "as 13 seções"
 hoje perde 220 asserções (as quatro de `ataques*.mjs` e a de `backup.mjs`).
 O `atualizar.sh` roda isso antes de publicar e se recusa a subir com teste

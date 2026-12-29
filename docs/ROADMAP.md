@@ -2721,7 +2721,9 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     divergência se resolve só pelo "Imputar resultado". **1ª etapa (app), 28/12:**
     botão, caixa de motivo e função removidos; ajuda do cartão e do Imputar
     reescritas; rótulo da barra volta a "(validadas, W.O. ou anuladas)".
-    **2ª etapa (motor), PENDENTE:** o `VALIDATE_RESULT` ainda ACEITA
+    **2ª etapa (motor): FEITA NO FONTE em 28-29/12/2026** (`4d3a1db`, `0fcbaf3`,
+    `1d2d1df`; `admin-action` v69 → **v70**, a publicar com o de acordo — o app
+    já está no ar desde 28/12). O que estava pendente era: o `VALIDATE_RESULT` ainda ACEITA
     `approved:false` — uma aba com o app velho ainda anularia. O motor passa a
     exigir mais ⇒ sobe DEPOIS do app. Os 3 cenários de `segundo-circuito.mjs` que
     usam `approved:false` para montar "placar recusado" passam a montar o estado
@@ -2776,6 +2778,49 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     "100% resolvidas — falta processar a rodada" (`calculoPendente` já existe).
   - Lacuna menor (Regulamento): o `pct` e a rodada vazia (`total = 0`) ficaram
     fora do recorte executado da `saudeDasPartidas`.
+  - ✅ **O QUE A v70 FEZ (fonte, 29/12/2026), revisada pelas 8 duplas sobre `917c043`:**
+    `motivoPartidaFechada` — Validar e Imputar recusam (409) partida processada, com
+    W.O. ou anulada, e a GRAVAÇÃO repete a pergunta (corrida com o PROCESSAR); o
+    Validar só aceita `approved: true` literal; e a **TERCEIRA PORTA**, achada pelo
+    Guardião de Regulamento e escalada pelo Supervisor: o `RESPONDER_WO` regravava
+    `calculado:false` em partida processada (aprovar justificativa depois de
+    processar = 4 pontos/2 V de uma partida), não conferia se o pedido estava
+    pendente, gravava o status antes de conferir, e confiava no `matchId`/
+    `adversario_id` do pedido — que nasce num `SOLICITAR_WO` SEM SESSÃO (0.7.1):
+    um pedido forjado, aprovado, criava o ponto. Agora: pedido lido no circuito,
+    só pendente, partida = a do pedido, faltoso tem de jogar a partida,
+    beneficiário derivado da partida, aprovar recusa partida processada (recusar
+    segue livre), status gravado por último e condicional. Decisão do Juliano
+    (29/12, "pode") de incluir na mesma subida. Cada camada com mutação própria.
+  - **Pendências que a revisão da v70 deixou (nenhuma bloqueia):**
+    - **`SOLICITAR_WO` sem sessão** (é o 0.7.1): com a v70 o pedido forjado não
+      cria mais ponto, mas ainda aparece na fila do organizador. E ele aceita pedido
+      para partida já processada (Guardião de Regulamento) — recusar no
+      `athlete-action` pede publicar aquela função.
+    - **`ENVIAR_PLACAR`** (`athlete-action` ~495) recusa só `validado || rejeitado`:
+      uma aba velha grava `p*_placar` numa partida com W.O. do Sistema B; inerte,
+      mas reaparece se o W.O. for desfeito. Conserto: incluir `wo_tipo` (e
+      `.eq("calculado", false)` na auto-validação, defesa em profundidade).
+    - **"Recusado → aprovado" (mudei de ideia)** deixou de existir no
+      `RESPONDER_WO`; o caminho é o `APLICAR_WO` justificado.
+    - **Pergunta de regra (Supervisor de Regulamento):** no Sistema B, aprovar a
+      justificativa sobre placar validado e AINDA NÃO processado faz o W.O. passar
+      por cima da partida jogada (igual ao `APLICAR_WO`). Não é defeito; é decisão.
+    - **As 7 partidas anuladas do BH** (W.O. justificado do Sistema A gravado antes
+      de 15/11, sem `wo_tipo`; sem placar de atleta — não vieram do "Recusar")
+      ficam sem saída pela tela. BH encerrado; registro, não conserto (ver 1.3o).
+    - **O ramo `!approved` do reducer** (`App.jsx` ~1248) é código morto: limpar na
+      próxima subida do app.
+    - **`ImputarResultadoForm` apaga o placar digitado antes da resposta**
+      (`App.jsx` ~11656): numa recusa o organizador redigita (Experiência Admin).
+    - **A barra de erro** (`AcaoErroBar`) usa um vermelho fora da paleta e letra
+      11px (Designer Visual; anterior a esta onda).
+    - **Decisão de política para o Juliano (Supervisor Jurídico):**
+      `atletas.motivo_reprovacao` e `circuito_atletas.motivo_reprovacao` são texto
+      livre digitado pelo organizador ao recusar INSCRIÇÃO e têm SELECT para o
+      visitante anônimo — a mesma classe do `motivo_rejeicao` que a v70 fechou.
+      Opções: tirar a coluna do SELECT do `anon`, trocar por motivo padronizado,
+      ou apagar na anonimização.
 - **1.3s — 📐 LIMITE CONHECIDO DAS ASSERÇÕES DE FONTE: elas prendem a linha que
   CALCULA, não a que CONSOME.** Apontado pelo Supervisor de Confiabilidade em
   20/11/2026, na onda das telas, com medição.

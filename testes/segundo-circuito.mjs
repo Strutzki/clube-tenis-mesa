@@ -6100,6 +6100,60 @@ secao("A TERCEIRA PORTA DOS PONTOS DO NADA — aprovar justificativa de W.O. con
     igual(daPartidaW(banco)?.wo_tipo, null, "e a partida não recebe o W.O. de uma aprovação que não valeu");
   }
 
+  // ── 7c. a CORRIDA do outro lado: a partida é processada entre o status e a partida ──
+  // O status do pedido é gravado ANTES da partida. Se um PROCESSAR_RODADA cai no
+  // meio, a gravação da partida (condicional a `calculado = false`) não pega nada —
+  // e o pedido não pode ficar dizendo "aprovado" sem efeito (Supervisores Admin e
+  // Jurídico, 29/12/2026). Nos DOIS sistemas: os ramos de gravação são separados.
+  const processarNaGravacaoDaPartida = (banco, depois) => {
+    const original = banco.registro.push.bind(banco.registro);
+    let feito = false;
+    banco.registro.push = (r) => {
+      if (!feito && r.tabela === "partidas" && r.operacao === "update") {
+        feito = true;
+        banco.tabelas.partidas.find(x => x.id === "pw").calculado = true;
+        if (depois) depois();
+      }
+      return original(r);
+    };
+  };
+  for (const sistema of ["B", "A"]) {
+    const cid = sistema === "B" ? CW : BH;
+    {
+      const { banco, motor } = await cenarioW(sistema);
+      processarNaGravacaoDaPartida(banco);
+      const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: cid, id: "sw", matchId: "pw", aprovado: true });
+      igual(r.status, 409, `[${sistema}] se a rodada é processada no meio da aprovação, a resposta é 409 — não um sucesso sem efeito`);
+      igual(daSol(banco)?.status, "pendente", `[${sistema}] e o pedido VOLTA a pendente — não fica "aprovado" sem ter mudado nada`);
+      igual(daSol(banco)?.respondido_em ?? null, null, `[${sistema}] sem a data de resposta`);
+      igual(daPartidaW(banco)?.wo_tipo, null, `[${sistema}] e a partida processada não recebe o W.O.`);
+    }
+    {
+      // E se a devolução também falhar, o organizador fica SABENDO.
+      const { banco, motor } = await cenarioW(sistema);
+      processarNaGravacaoDaPartida(banco, () => { banco.tabelas.solicitacoes_wo.find(x => x.id === "sw").status = "recusado"; });
+      const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: cid, id: "sw", matchId: "pw", aprovado: true });
+      ok(r.corpo?.sucesso !== true, `[${sistema}] se a devolução a pendente também não pega, a ação NÃO responde sucesso`);
+      ok(/não pôde voltar a pendente/.test(r.corpo?.erro || ""), `[${sistema}] e diz ao organizador que o pedido precisa ser conferido à mão`);
+    }
+  }
+  {
+    // A gravação da partida FALHA (erro do banco): o pedido também volta a pendente.
+    const { banco, motor } = await cenarioW("B");
+    banco.recusar("partidas", "update", { message: "connection reset", code: "08006" });
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    ok(r.corpo?.sucesso !== true, "se o banco recusa a gravação da partida, a aprovação não responde sucesso");
+    igual(daSol(banco)?.status, "pendente", "e o pedido volta a pendente");
+  }
+  {
+    // A mensagem da guarda do processado orienta o organizador (Supervisor Admin).
+    const { motor, banco } = await cenarioW("B", { partidaExtra: { calculado: true, validado: true } });
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    ok(/motivo real/.test(r.corpo?.erro || "") && /avise o atleta/.test(r.corpo?.erro || ""),
+      "a recusa por rodada processada diz ao organizador o que fazer: recusar com o motivo real e avisar o atleta");
+    igual(daSol(banco)?.status, "pendente", "e o pedido fica pendente, para ele responder");
+  }
+
   // ── 8. pedido de OUTRO circuito ──
   {
     const { banco, motor } = await cenarioW("B");

@@ -2131,7 +2131,7 @@ Deno.serve(async (req) => {
           }
           benefR = (mtRw.atleta1_id === faltR) ? mtRw.atleta2_id : mtRw.atleta1_id;
           if (mtRw.calculado) {
-            return jsonResponse({ sucesso: false, erro: "A rodada desta partida já foi processada: aprovar agora contaria a partida de novo. Para recusar, use Recusar; para mexer no resultado seria preciso estornar o processamento, o que o app ainda não faz." }, 409);
+            return jsonResponse({ sucesso: false, erro: "A rodada desta partida já foi processada, então aprovar contaria a partida de novo. Se a justificativa é válida, recuse escrevendo o motivo real (por exemplo, \"justificativa aceita, mas a rodada já tinha sido processada\") e avise o atleta pessoalmente. O app ainda não estorna o processamento." }, 409);
           }
         }
         const sistemaRw = await getSistema(circuitoId); // Fatia 5: no B, aprovado pontua (não anula)
@@ -2144,17 +2144,38 @@ Deno.serve(async (req) => {
         if (!gravSol || gravSol.length === 0) {
           return jsonResponse({ sucesso: false, erro: "Esta solicitação já foi respondida. Recarregue a página." }, 409);
         }
+        // ⚠️ O status foi gravado ANTES da partida (e nao "por ultimo", como esta
+        // onda chegou a dizer -- Supervisores Admin e Juridico, 29/12/2026). Se a
+        // partida nao for gravada (erro, ou um PROCESSAR_RODADA no meio, que o
+        // `.eq("calculado", false)` barra), o pedido nao pode ficar dizendo ao atleta
+        // "aprovado" sem efeito nenhum: ele VOLTA a pendente e a acao responde 409.
+        // E a devolucao NAO e atomica: se ela tambem falhar, o organizador TEM de
+        // saber (Supervisor Juridico) -- silencio aqui seria o "✓" que ele acredita.
+        const FALHA_DEVOLUCAO = "A aprovação NÃO foi aplicada à partida, e o pedido não pôde voltar a pendente: ele aparece como aprovado sem ter efeito. Confira este pedido manualmente antes de processar.";
+        const devolverAPendente = async (): Promise<boolean> => {
+          const { data: dev, error: eDev } = await supabase.from("solicitacoes_wo")
+            .update({ status: "pendente", respondido_em: null, motivo_recusa: null })
+            .eq("id", id).eq("circuito_id", circuitoId).eq("status", "aprovado").select("id");
+          const voltou = !eDev && !!dev && dev.length > 0;
+          if (!voltou) console.error(`RESPONDER_WO: pedido ${id} ficou aprovado sem efeito na partida`, eDev?.message ?? "0 linhas");
+          return voltou;
+        };
         if (aprovado) {
           const matchId = midRw;
+          let gravPartida: any[] | null = null;
           if (sistemaRw === "B") {
             // Sistema B: W.O. justificado NÃO anula — pontua ausente 1 / adversário 2.
             // Quem é quem vem da PARTIDA (conferido acima), nunca do `adversario_id` do pedido.
-            const { error: eMb } = await supabase.from("partidas").update({
+            const { data: gMb, error: eMb } = await supabase.from("partidas").update({
               wo_tipo: "justificado", wo_faltoso_id: faltR, wo_beneficiario_id: benefR, admin_aprovado_em: now, calculado: false,
-            }).eq("id", matchId).eq("calculado", false);
-            if (eMb) throw eMb;
+            }).eq("id", matchId).eq("calculado", false).select("id");
+            if (eMb) {
+              if (!(await devolverAPendente())) return jsonResponse({ sucesso: false, erro: FALHA_DEVOLUCAO }, 500);
+              throw eMb;
+            }
+            gravPartida = gMb;
           } else {
-            const { error: errMatch } = await supabase.from("partidas").update({
+            const { data: gMatch, error: errMatch } = await supabase.from("partidas").update({
               // ⚠️ A JUSTIFICATIVA NAO E COPIADA PARA CA. Achado do Guardiao Juridico
               // em 29/09/2026, e e o achado mais grave da rodada: esta linha gravava o
               // TEXTO INTEIRO da justificativa em `partidas.motivo_rejeicao` -- uma
@@ -2179,8 +2200,16 @@ Deno.serve(async (req) => {
               // mao. Aqui basta o rotulo.
               // Mesmo discriminador do `APLICAR_WO` -- ver o comentario longo la.
               rejeitado: true, motivo_rejeicao: "W.O. Justificado", wo_tipo: "justificado",
-            }).eq("id", matchId).eq("calculado", false);
-            if (errMatch) throw errMatch;
+            }).eq("id", matchId).eq("calculado", false).select("id");
+            if (errMatch) {
+              if (!(await devolverAPendente())) return jsonResponse({ sucesso: false, erro: FALHA_DEVOLUCAO }, 500);
+              throw errMatch;
+            }
+            gravPartida = gMatch;
+          }
+          if (!gravPartida || gravPartida.length === 0) {
+            if (!(await devolverAPendente())) return jsonResponse({ sucesso: false, erro: FALHA_DEVOLUCAO }, 500);
+            return jsonResponse({ sucesso: false, erro: "A rodada desta partida acabou de ser processada. O pedido voltou a pendente: recarregue a página." }, 409);
           }
           // O Cap. 07 suspende no 2o W.O. INJUSTIFICADO. Se o organizador ja tinha
           // aplicado a falta como culposa e so depois aprovou a justificativa, o

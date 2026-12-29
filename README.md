@@ -30,7 +30,7 @@ lista o que vai subir esperando você digitar `S`.
 
 ## As três camadas
 
-**1. O app (`src/App.jsx`)** — arquivo único, ~9.700 linhas, React sobre Vite.
+**1. O app (`src/App.jsx`)** — arquivo único, ~13.970 linhas (dizia ~9.700), React sobre Vite.
 Não há divisão em módulos e não há roteador: as telas são estados dentro do
 mesmo componente. `index.html` faz um desvio antes do app carregar — quem entra
 pelo endereço `.vercel.app` é mandado para o domínio oficial, porque o sufixo
@@ -52,9 +52,9 @@ no mesmo projeto.** São dois produtos dividindo um banco.
 
 | Função | No ar | O que faz |
 |---|---|---|
-| `admin-action` | **v65** | **O motor.** **47** ações do organizador — ver tabela abaixo. ⚠️ **A v65 NÃO conhece `meses_temporada`**, e a tela que escolhe os meses **já está no ar** ⇒ ela responde "✓ Meses salvos" sem salvar. Defeito ativo; ver `CLAUDE.md` (Armadilhas) e `docs/ROADMAP.md` **1.3**. |
-| `athlete-action` | **v23** | O que o atleta faz: `ENVIAR_PLACAR`, `INSCREVER`, `RENOVAR`, `ATUALIZAR_PERFIL`, `SOLICITAR_WO`, `CANCELAR_WO`, `SALVAR_BIO_CRED`, `SOLICITAR_EXCLUSAO`, `ACEITAR_REGULAMENTO`. |
-| `login-atleta` | **v11** | Entrada e sessão: `LOGIN`, `LOGIN_ORGANIZADOR`, `DEFINIR_PIN`, `SESSAO`, `LOGOUT_SESSAO`, `PARTICIPAR` (entrar num 2º circuito), `PRECO`. |
+| `admin-action` | **v69** (medido com `motor:listar` em 28/12/2026; a **v70** está no fonte, a publicar) | **O motor.** **48** ações do organizador — ver tabela abaixo. *(O defeito dos meses da v65, `meses_temporada`, foi resolvido em 07/11 — ver `CLAUDE.md`, Armadilhas.)* |
+| `athlete-action` | **v24** | O que o atleta faz: `ENVIAR_PLACAR`, `INSCREVER`, `RENOVAR`, `ATUALIZAR_PERFIL`, `SOLICITAR_WO`, `CANCELAR_WO`, `SALVAR_BIO_CRED`, `SOLICITAR_EXCLUSAO`, `ACEITAR_REGULAMENTO`. |
+| `login-atleta` | **v13** | Entrada e sessão: `LOGIN`, `LOGIN_ORGANIZADOR`, `DEFINIR_PIN`, `SESSAO`, `LOGOUT_SESSAO`, `PARTICIPAR` (entrar num 2º circuito), `PRECO`. |
 | `circuito-dados` | **v5** | Porteiro de leitura de um circuito. Aberto serve a qualquer um; privado exige provar vínculo (PIN ou token). Devolve só colunas de exibição. |
 | `despachos-do-dia` | v6 | Tela única de "o que fazer hoje" por papel. |
 | `comprovante-url` | v3 | Link assinado temporário para o comprovante de W.O. (bucket privado). Desde 27/09/2026 aceita o organizador do circuito, não só o super-admin. ⚠️ **Só atende o bucket do W.O.** — o comprovante de **pagamento** não tem caminho (ROADMAP **1.7**). |
@@ -85,7 +85,7 @@ Todas chegam num `switch (acao)` e são escopadas por `circuito_id`.
 - **Competição:** `INICIAR_ETAPA`, `AVANCAR_RODADA`, `PROCESSAR_RODADA`,
   `NOVA_TEMPORADA`, `ABRIR_PROXIMA_TEMPORADA`, `CANCELAR_PROXIMA`,
   `VALIDATE_RESULT`, `ADMIN_IMPUTAR_RESULTADO`, `DESFAZER_VALIDACAO`
-- **W.O.:** `APLICAR_WO`, `RESPONDER_WO`, `MARCAR_WO_NOTIFICADO`
+- **W.O.:** `APLICAR_WO`, `DESFAZER_WO`, `RESPONDER_WO`, `MARCAR_WO_NOTIFICADO`
 - **Atletas:** `INSCRICAO_VALIDAR`, `EDITAR_ATLETA`, `ARQUIVAR_ATLETA`,
   `EXCLUIR_ATLETA`, `INCLUIR_NO_CIRCUITO`
 - **Circuito:** `CRIAR_CIRCUITO`, `RECUSAR_CIRCUITO`, `ENCERRAR_CIRCUITO`,
@@ -195,10 +195,10 @@ Levantadas ao mapear o banco em 07/09/2026, sem decisão tomada:
   de verdade em 29/09/2026, nas rodadas de guardiões) e **`backup-clube-tenis-mesa`**
   (desde 01/10/2026, 31 asserções — é a que **apaga arquivos**). São **2465
   asserções** em **18 seções**, conferidas em 29/12/2026 — **confira rodando, não
-  cite de memória**: este número mudou em **quinze** ondas seguidas, e ficou errado
+  cite de memória**: este número mudou em **dezessete** ondas seguidas, e ficou errado
   **10** vezes aqui (esta linha dizia **627** enquanto a bateria já passava de mil,
   **1149** horas depois de ela chegar a 1357, e **1357** por treze dias enquanto ela
-  ia a 1930, e **1930** por dez semanas enquanto ela ia a 2315). *(E "SEIS" também estava errado: o commit que acrescentou a
+  ia a 1930, e **1930** por dez semanas enquanto ela ia a 2315 → 2361 → 2465). *(E "SEIS" também estava errado: o commit que acrescentou a
   `backup-clube-tenis-mesa` a chamou de "a sexta função", contando as da onda e não
   as da bateria.)* Ver `testes/README.md` — cuja tabela ficou **incompleta de 01/10 a 25/12/2026** (17
   dos 23 arquivos; completada com o texto da curadoria de 12/10). Confira com

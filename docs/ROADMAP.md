@@ -2790,7 +2790,10 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     um pedido forjado, aprovado, criava o ponto. Agora: pedido lido no circuito,
     só pendente, partida = a do pedido, faltoso tem de jogar a partida,
     beneficiário derivado da partida, aprovar recusa partida processada (recusar
-    segue livre), status gravado por último e condicional. Decisão do Juliano
+    segue livre), status gravado condicional ao pendente e DEVOLVIDO a pendente se a
+    partida não for gravada (corrida com o PROCESSAR; se a devolução também falhar, o
+    organizador é avisado e o id vai ao log — Supervisores Admin, Jurídico e
+    Confiabilidade, 2ª rodada). Decisão do Juliano
     (29/12, "pode") de incluir na mesma subida. Cada camada com mutação própria.
   - **Pendências que a revisão da v70 deixou (nenhuma bloqueia):**
     - **`SOLICITAR_WO` sem sessão** (é o 0.7.1): com a v70 o pedido forjado não
@@ -2815,6 +2818,28 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
       (`App.jsx` ~11656): numa recusa o organizador redigita (Experiência Admin).
     - **A barra de erro** (`AcaoErroBar`) usa um vermelho fora da paleta e letra
       11px (Designer Visual; anterior a esta onda).
+    - **Justificativa legítima que chega DEPOIS do processamento** (Experiência
+      Admin e Atleta, 2ª rodada): o "Aprovar" é recusado (certo — contaria a partida
+      de novo) e a única saída é "Recusar". A mensagem do motor (v70) orienta a
+      recusar com o motivo real e avisar o atleta; mas o **WhatsApp da recusa**
+      (`App.jsx` ~12124, "ainda precisa jogar e registrar o placar") e o **motivo
+      padrão** "Justificativa insuficiente" (~11968) ficam injustos nesse caso.
+      Próxima subida do app: exigir motivo escrito ou esconder o "Aprovar" quando a
+      partida já está processada. E **decisão de regulamento do Juliano** (versão
+      nova, regra 7): até quando o organizador pode aprovar uma justificativa, e o
+      que acontece com o pedido que sobrevive ao processamento ("expirado"?). O
+      pedido fica pendente na fila até alguém recusar; o atleta não o vê, porque a
+      partida sai de "em aberto" (Supervisor Atleta).
+    - **"Mudei de ideia" pelo `APLICAR_WO` justificado** deixa o pedido como
+      "recusado" e a mensagem ao atleta como "não aprovada"; o organizador avisa à
+      mão, e nenhuma tela lhe diz que esse é o caminho.
+    - **`APLICAR_WO` sem gravação condicional** (Guardião de Regulamento, 2ª rodada):
+      tem a guarda `calculado` → 409, mas o `update` não repete a pergunta — a mesma
+      janela de milissegundos que a v70 fechou no Validar, Imputar e `RESPONDER_WO`.
+      Não alcançável pela tela; residual.
+    - **`.select("id")` depois de `update` e `.is()` no `update`** só foram
+      exercitados no banco em memória: o primeiro uso real será a primeira
+      justificativa aprovada (ou validação) depois da v70 — conferir na tela.
     - **Decisão de política para o Juliano (Supervisor Jurídico):**
       `atletas.motivo_reprovacao` e `circuito_atletas.motivo_reprovacao` são texto
       livre digitado pelo organizador ao recusar INSCRIÇÃO e têm SELECT para o

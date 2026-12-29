@@ -6,8 +6,8 @@
 > versões no ar estavam **cinco deploys atrasadas** (a onda de 03/10 subiu e não
 > chegou a documento nenhum); o BH roda **v03-13**, não v03-12; o **`vB-01` está
 > congelado** (3 aceites reais); existe um **2º circuito com atletas reais**
-> (`bh2`, 1ª etapa 01/11/2026); e há **um defeito ativo em produção** no calendário
-> (ROADMAP 1.3). A bateria está em **2465 asserções / 18 seções** (conferido em 29/12/2026 sobre `1d2d1df`), não 1930 nem 1357 / 13. Documento de estado escrito pela sessão de desenvolvimento (pasta do código). **Fonte de verdade continua sendo o app em produção + Supabase**, não este doc. Substitui, em atualidade, o `RETOMADA-app-clube-tenis-mesa.md` de julho (que está superado).
+> (`bh2`, 1ª etapa 01/11/2026); e havia **um defeito ativo em produção** no calendário
+> (ROADMAP 1.3) — ✅ **resolvido em 07/11/2026** (ver `CLAUDE.md`, Armadilhas). A bateria está em **2465 asserções / 18 seções** (conferido em 29/12/2026 sobre `1d2d1df` e de novo sobre `5c68b0e`, pelo Curador), não 1930 nem 1357 / 13. Documento de estado escrito pela sessão de desenvolvimento (pasta do código). **Fonte de verdade continua sendo o app em produção + Supabase**, não este doc. Substitui, em atualidade, o `RETOMADA-app-clube-tenis-mesa.md` de julho (que está superado).
 
 ## Regra vigente
 - Regulamento **A (rating/CBTM): v03-13** no BH — 1ª rodada até dia **15**, 2ª rodada
@@ -35,7 +35,7 @@
 - Identidade + **rating global**: tabela `atletas`. Sazonal **por circuito**: `circuito_atletas`. Config: `circuitos` (o BH usa `configuracao`).
 - Supabase: projeto `clube-tenis-mesa`, id `eultwfzzlgcmcikobmmy`, schema `public`.
 - Front: `src/App.jsx` (SPA único, ~9 mil linhas). Deploy: `atualizar.sh` → Vercel.
-- Backend (Edge Functions) no ar — **RECONFERIDO AO VIVO EM 12/10/2026** (`npm run motor:listar`, projeto `eultwfzzlgcmcikobmmy`): `admin-action` **v65**, `athlete-action` **v23**, `login-atleta` **v11**, `comprovante-url` **v3**, `circuito-dados` **v5**, `despachos-do-dia` v6, `anonimizar-atleta` **v3**, `resetar-pin-atleta` v2, `backup-clube-tenis-mesa` **v7**. *(Histórico da correção: em 19/09 o Curador achou esta linha seis deploys atrasada; em 27/09 ela estava dois atrás; em 29/09, três; **em 12/10, cinco funções estavam atrasadas de uma vez**, porque a publicação de 03/10 não chegou a documento nenhum além da mensagem de commit. O número apodrece — rode `npm run motor:listar` em vez de citar daqui.)*
+- Backend (Edge Functions) no ar — ⛔ **SUPERADO (nota de 29/12/2026):** no ar hoje estão `admin-action` **v69** (v70 no fonte, a publicar), `athlete-action` **v24**, `login-atleta` **v13** — medido com `motor:listar` em 28/12/2026; o defeito de `meses_temporada` foi resolvido em 07/11 (ver `CLAUDE.md`, Armadilhas). O texto abaixo é o registro de 12/10. **RECONFERIDO AO VIVO EM 12/10/2026** (`npm run motor:listar`, projeto `eultwfzzlgcmcikobmmy`): `admin-action` **v65**, `athlete-action` **v23**, `login-atleta` **v11**, `comprovante-url` **v3**, `circuito-dados` **v5**, `despachos-do-dia` v6, `anonimizar-atleta` **v3**, `resetar-pin-atleta` v2, `backup-clube-tenis-mesa` **v7**. *(Histórico da correção: em 19/09 o Curador achou esta linha seis deploys atrasada; em 27/09 ela estava dois atrás; em 29/09, três; **em 12/10, cinco funções estavam atrasadas de uma vez**, porque a publicação de 03/10 não chegou a documento nenhum além da mensagem de commit. O número apodrece — rode `npm run motor:listar` em vez de citar daqui.)*
   ⚠️ **O fonte continua À FRENTE do ar, e em 12/10/2026 são DOIS pontos distintos:**
   (1) **`admin-action`** — o conserto de `meses_temporada` (`9da18e4`, 03/10) **nunca
   foi publicado**, e isso é um **defeito ativo**: a tela que escolhe os meses está no

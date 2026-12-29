@@ -533,8 +533,16 @@ const ORG_PARTICIPANTE_FIELDS: Record<string, string[]> = {
 // Partida FECHADA nao recebe placar: processada, com W.O. ou anulada. Usada pelo
 // `VALIDATE_RESULT` e pelo `ADMIN_IMPUTAR_RESULTADO` -- o porque esta no comentario
 // do `VALIDATE_RESULT` (ROADMAP 1.3ab). Devolve o motivo da recusa, ou null.
-// A ordem importa so para a mensagem: o justificado do Sistema A tem `wo_tipo` E
-// `rejeitado`, e a saida dele e o "Desfazer W.O.".
+// A ordem importa so para a mensagem: o justificado do Sistema A gravado DESDE
+// 15/11/2026 tem `wo_tipo` E `rejeitado`, e a saida dele e o "Desfazer W.O.".
+// ⚠️ O gravado ANTES de 15/11 tem so `rejeitado` (sem `wo_tipo`) e cai no ultimo
+// ramo, sem saida pela tela: sao as 7 partidas do BH (encerrado), medidas em
+// 28/12/2026 -- todas sem placar de atleta, o que prova que vieram do W.O. e nao
+// do antigo "Recusar" (que deixava os placares enviados). ROADMAP 1.3o/1.3ab.
+//
+// E a mesma pergunta vai no `update` de quem chama (`.eq("calculado", false)...`):
+// sem isso, um `PROCESSAR_RODADA` entre esta leitura e a gravacao ainda reabriria
+// a partida. Janela de milissegundos, mas fechar custa uma linha (Supervisor Admin).
 async function motivoPartidaFechada(matchId: string): Promise<{ status: number; erro: string } | null> {
   const { data: m, error } = await supabase.from("partidas")
     .select("calculado,rejeitado,wo_tipo").eq("id", matchId).maybeSingle();
@@ -1772,7 +1780,7 @@ Deno.serve(async (req) => {
         const { matchId, approved } = payload || {};
         if (!matchId) return jsonResponse({ sucesso: false, erro: "matchId é obrigatório" }, 400);
         if (approved === false) {
-          return jsonResponse({ sucesso: false, erro: "Recusar o placar não existe mais. Placar errado ou divergente: use “Imputar resultado”. Resultado que não vale: registre W.O. Recarregue a página para ver os botões atuais." }, 400);
+          return jsonResponse({ sucesso: false, erro: "Recusar o placar não existe mais. Placar errado ou divergente: use “Imputar resultado manualmente”. Resultado que não vale: registre W.O. Recarregue a página para ver os botões atuais." }, 400);
         }
         if (approved !== true) return jsonResponse({ sucesso: false, erro: "approved (boolean) é obrigatório" }, 400);
         const fechadaV = await motivoPartidaFechada(String(matchId));
@@ -1784,11 +1792,12 @@ Deno.serve(async (req) => {
         const consistente = match.p1_placar1 === match.p2_placar1 && match.p1_placar2 === match.p2_placar2;
         if (!consistente) return jsonResponse({ sucesso: false, erro: "Placares divergentes entre os dois atletas — verifique antes de aprovar." }, 409);
         const now = new Date().toISOString();
-        const { error } = await supabase.from("partidas").update({
+        const { data: gravV, error } = await supabase.from("partidas").update({
           placar1: match.p1_placar1, placar2: match.p1_placar2,
           validado: true, validado_por_admin: true, admin_aprovado_em: now, calculado: false,
-        }).eq("id", matchId);
+        }).eq("id", matchId).eq("calculado", false).eq("rejeitado", false).is("wo_tipo", null).select("id");
         if (error) throw error;
+        if (!gravV || gravV.length === 0) return jsonResponse({ sucesso: false, erro: "A partida mudou enquanto você validava (foi processada ou recebeu W.O.). Recarregue a página." }, 409);
         return jsonResponse({ sucesso: true });
       }
 
@@ -1799,11 +1808,12 @@ Deno.serve(async (req) => {
         const fechadaI = await motivoPartidaFechada(String(matchId));
         if (fechadaI) return jsonResponse({ sucesso: false, erro: fechadaI.erro }, fechadaI.status);
         const now = new Date().toISOString();
-        const { error } = await supabase.from("partidas").update({
+        const { data: gravI, error } = await supabase.from("partidas").update({
           placar1: score1, placar2: score2,
           validado: true, validado_por_admin: true, admin_aprovado_em: now, calculado: false, imputado_pelo_admin: true,
-        }).eq("id", matchId);
+        }).eq("id", matchId).eq("calculado", false).eq("rejeitado", false).is("wo_tipo", null).select("id");
         if (error) throw error;
+        if (!gravI || gravI.length === 0) return jsonResponse({ sucesso: false, erro: "A partida mudou enquanto você lançava o placar (foi processada ou recebeu W.O.). Recarregue a página." }, 409);
         return jsonResponse({ sucesso: true });
       }
 
@@ -2011,10 +2021,11 @@ Deno.serve(async (req) => {
         // numeros. Restaurar o carimbo anterior exigiria guarda-lo antes, que e
         // trabalho proprio: ver ROADMAP.
         if (!mwValidado) limpeza.admin_aprovado_em = null;
-        // ⚠️ So limpa o `rejeitado` quando ELE veio do W.O. O mesmo campo e usado
+        // ⚠️ So limpa o `rejeitado` quando ELE veio do W.O. O mesmo campo era usado
         // para RECUSAR UM PLACAR (`VALIDATE_RESULT` com `aprovado: false`, que
-        // grava o motivo que o organizador digitou). Limpar sem conferir o motivo
-        // ressuscitaria um placar recusado -- e o organizador nem saberia.
+        // gravava o motivo que o organizador digitou). Desde a v70 o motor recusa
+        // esse pedido (ROADMAP 1.3ab), mas uma partida recusada ANTES dela (medido:
+        // zero em 28/12/2026) ainda ressuscitaria sem esta guarda.
         if (ehWoJustificadoA) { limpeza.rejeitado = false; limpeza.motivo_rejeicao = null; }
         const { error: eLimp } = await supabase.from("partidas").update(limpeza).eq("id", matchId);
         if (eLimp) throw eLimp;
@@ -2064,30 +2075,83 @@ Deno.serve(async (req) => {
         return jsonResponse({ sucesso: true });
       }
 
+      // ⛔ A TERCEIRA PORTA DOS PONTOS DO NADA — ROADMAP 1.3ab, achada pelo Guardiao
+      // de Regulamento na revisao da v70 e ESCALADA pelo Supervisor de Regulamento
+      // (28/12/2026), medida EXECUTANDO o motor:
+      //  · esta acao gravava `calculado: false` sem olhar `calculado`. Sistema B:
+      //    W.O. culposo processado -> aprovar a justificativa pendente -> reprocessar
+      //    = beneficiario com 4 pontos e 2 vitorias de UMA partida. Placar 3x1
+      //    processado -> aprovar -> reprocessar = pontos dobrados. Sistema A: grava
+      //    `rejeitado` numa partida cujo rating ja entrou (some do ranking, o rating
+      //    fica). Alcancavel pela TELA: o "Aprovar" aparece para todo pedido pendente.
+      //  · nao conferia se o pedido ainda estava PENDENTE: reaprovar regravava
+      //    `calculado: false` de novo;
+      //  · gravava o status do pedido ANTES de qualquer conferencia (recusa que grava
+      //    metade);
+      //  · confiava no `matchId` e no `adversario_id` que vieram no pedido. E o pedido
+      //    nasce no `SOLICITAR_WO` do `athlete-action`, que NAO exige sessao (ROADMAP
+      //    0.7.1): qualquer um que conheca os ids cria um pedido pendente numa partida
+      //    ja processada, apontando ate um TERCEIRO atleta como beneficiario. Um
+      //    "Aprovar" do organizador criava o ponto.
+      // O conserto e a regra desta onda aplicada a porta que faltava: CONFERIR TUDO,
+      // DEPOIS GRAVAR. O pedido e lido no circuito; tem de estar pendente; para
+      // aprovar, a partida e a DO PEDIDO, o faltoso tem de ser um dos dois, o
+      // beneficiario e o OUTRO (derivado da partida, nunca do pedido), e a partida
+      // nao pode estar processada. Recusar continua livre depois de processar: nao
+      // mexe em ponto. Efeito colateral aceito: "recusado -> aprovado" (mudei de
+      // ideia) deixa de existir aqui -- o `APLICAR_WO` justificado cobre o caso.
+      // Exigir sessao no `SOLICITAR_WO` e o 0.7.1, noutra onda.
       case "RESPONDER_WO": {
         const { id, matchId, aprovado, motivoRecusa, justificativa } = payload || {};
         if (!id) return jsonResponse({ sucesso: false, erro: "id é obrigatório" }, 400);
         if (typeof aprovado !== "boolean") return jsonResponse({ sucesso: false, erro: "aprovado (boolean) é obrigatório" }, 400);
+        const { data: solRw, error: eSolRw } = await supabase.from("solicitacoes_wo")
+          .select("id,match_id,atleta_id,status").eq("id", id).eq("circuito_id", circuitoId).maybeSingle();
+        if (eSolRw) throw eSolRw;
+        if (!solRw) return jsonResponse({ sucesso: false, erro: "Solicitação não encontrada neste circuito." }, 404);
+        if (solRw.status !== "pendente") {
+          return jsonResponse({ sucesso: false, erro: "Esta solicitação já foi respondida. Recarregue a página." }, 409);
+        }
+        if (matchId && String(matchId) !== String(solRw.match_id)) {
+          return jsonResponse({ sucesso: false, erro: "A partida informada não é a da solicitação." }, 409);
+        }
+        const midRw = String(solRw.match_id || "");
+        let faltR: string | null = null;
+        let benefR: string | null = null;
+        if (aprovado) {
+          const { data: mtRw, error: eMtRw } = await supabase.from("partidas")
+            .select("circuito_id,atleta1_id,atleta2_id,calculado").eq("id", midRw).maybeSingle();
+          if (eMtRw) throw eMtRw;
+          if (!mtRw || mtRw.circuito_id !== circuitoId) {
+            return jsonResponse({ sucesso: false, erro: "A partida desta solicitação não é deste circuito." }, 409);
+          }
+          faltR = solRw.atleta_id || null;
+          if (!faltR || (faltR !== mtRw.atleta1_id && faltR !== mtRw.atleta2_id)) {
+            return jsonResponse({ sucesso: false, erro: "Quem pediu a justificativa não é um dos dois jogadores desta partida." }, 409);
+          }
+          benefR = (mtRw.atleta1_id === faltR) ? mtRw.atleta2_id : mtRw.atleta1_id;
+          if (mtRw.calculado) {
+            return jsonResponse({ sucesso: false, erro: "A rodada desta partida já foi processada: aprovar agora contaria a partida de novo. Para recusar, use Recusar; para mexer no resultado seria preciso estornar o processamento, o que o app ainda não faz." }, 409);
+          }
+        }
         const sistemaRw = await getSistema(circuitoId); // Fatia 5: no B, aprovado pontua (não anula)
         const now = new Date().toISOString();
-        const { error: errSol } = await supabase.from("solicitacoes_wo").update({
+        // Condicional ao `pendente`: dois toques simultaneos nao respondem o mesmo pedido duas vezes.
+        const { data: gravSol, error: errSol } = await supabase.from("solicitacoes_wo").update({
           status: aprovado ? "aprovado" : "recusado", respondido_em: now, motivo_recusa: motivoRecusa || null,
-        }).eq("id", id).eq("circuito_id", circuitoId);
+        }).eq("id", id).eq("circuito_id", circuitoId).eq("status", "pendente").select("id");
         if (errSol) throw errSol;
+        if (!gravSol || gravSol.length === 0) {
+          return jsonResponse({ sucesso: false, erro: "Esta solicitação já foi respondida. Recarregue a página." }, 409);
+        }
         if (aprovado) {
-          if (!matchId) return jsonResponse({ sucesso: false, erro: "matchId é obrigatório quando aprovado" }, 400);
+          const matchId = midRw;
           if (sistemaRw === "B") {
-            // Sistema B: W.O. justificado NÃO anula — pontua ausente 1 / adversário 2. Quem é quem vem da solicitação.
-            const { data: sol } = await supabase.from("solicitacoes_wo").select("atleta_id,adversario_id").eq("id", id).single();
-            const faltR = sol?.atleta_id || null;
-            let benefR = sol?.adversario_id || null;
-            if (!benefR && faltR) {
-              const { data: mt } = await supabase.from("partidas").select("atleta1_id,atleta2_id").eq("id", matchId).single();
-              if (mt) benefR = (mt.atleta1_id === faltR) ? mt.atleta2_id : mt.atleta1_id;
-            }
+            // Sistema B: W.O. justificado NÃO anula — pontua ausente 1 / adversário 2.
+            // Quem é quem vem da PARTIDA (conferido acima), nunca do `adversario_id` do pedido.
             const { error: eMb } = await supabase.from("partidas").update({
               wo_tipo: "justificado", wo_faltoso_id: faltR, wo_beneficiario_id: benefR, admin_aprovado_em: now, calculado: false,
-            }).eq("id", matchId);
+            }).eq("id", matchId).eq("calculado", false);
             if (eMb) throw eMb;
           } else {
             const { error: errMatch } = await supabase.from("partidas").update({
@@ -2115,7 +2179,7 @@ Deno.serve(async (req) => {
               // mao. Aqui basta o rotulo.
               // Mesmo discriminador do `APLICAR_WO` -- ver o comentario longo la.
               rejeitado: true, motivo_rejeicao: "W.O. Justificado", wo_tipo: "justificado",
-            }).eq("id", matchId);
+            }).eq("id", matchId).eq("calculado", false);
             if (errMatch) throw errMatch;
           }
           // O Cap. 07 suspende no 2o W.O. INJUSTIFICADO. Se o organizador ja tinha

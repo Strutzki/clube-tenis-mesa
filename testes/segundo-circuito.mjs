@@ -5781,8 +5781,10 @@ secao("PARTIDA FECHADA NÃO RECEBE PLACAR — o motor recusa o \"Recusar\" e o l
 
     const rV2 = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
     igual(rV2.status, 409, "VALIDAR de novo uma partida JÁ PROCESSADA é recusado com 409");
+    ok(/já foi processada/.test(rV2.corpo?.erro || ""), "e a recusa vem da conferência ANTES de gravar, dizendo o porquê (\"já foi processada\")");
     const rI2 = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 1 });
     igual(rI2.status, 409, "IMPUTAR numa partida JÁ PROCESSADA também é recusado com 409");
+    ok(/já foi processada/.test(rI2.corpo?.erro || ""), "com a mesma explicação no Imputar");
     igual(daPartida(banco)?.calculado, true, "e a partida continua calculada — a recusa não regrava `calculado: false`");
 
     await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CF, round: 1 });
@@ -5830,8 +5832,10 @@ secao("PARTIDA FECHADA NÃO RECEBE PLACAR — o motor recusa o \"Recusar\" e o l
     const { banco, motor } = await cenario("B", { rejeitado: true, motivo_rejeicao: "placar inventado" });
     const rI = await comoAdmin(motor, "ADMIN_IMPUTAR_RESULTADO", { circuitoId: CF, matchId: "pf", score1: 3, score2: 1 });
     igual(rI.status, 409, "IMPUTAR numa partida anulada (recusa antiga) é recusado");
+    ok(/anulada/.test(rI.corpo?.erro || ""), "dizendo que a partida foi anulada");
     const rV = await comoAdmin(motor, "VALIDATE_RESULT", { circuitoId: CF, matchId: "pf", approved: true });
     igual(rV.status, 409, "VALIDAR também");
+    ok(/anulada/.test(rV.corpo?.erro || ""), "com a mesma explicação no Validar");
     igual(daPartida(banco)?.validado, false, "e nada é gravado");
   }
 
@@ -5869,6 +5873,33 @@ secao("PARTIDA FECHADA NÃO RECEBE PLACAR — o motor recusa o \"Recusar\" e o l
     await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: BH, round: 1 });
     igual(banco.acha("atletas", a => a.id === F1)?.rating, 500, "e o rating do primeiro fica intacto");
     igual(banco.acha("atletas", a => a.id === F2)?.rating, 500, "e o do segundo também");
+  }
+
+  // ── 7b. a CORRIDA: a partida fecha entre a conferência e a gravação ──
+  // A conferência (`motivoPartidaFechada`) lê; a gravação vem depois. Um
+  // PROCESSAR_RODADA no meio reabriria a partida se o `update` não repetisse a
+  // pergunta (Supervisor Admin). Simulado assim: no instante em que o motor vai
+  // GRAVAR a partida, ela é marcada como processada — como se o processamento
+  // tivesse acabado de rodar noutra aba.
+  const fecharNaGravacao = (banco) => {
+    const original = banco.registro.push.bind(banco.registro);
+    let feito = false;
+    banco.registro.push = (r) => {
+      if (!feito && r.tabela === "partidas" && r.operacao === "update") {
+        feito = true;
+        const alvo = banco.tabelas.partidas.find(x => x.id === "pf");
+        alvo.calculado = true; alvo.validado = true;
+      }
+      return original(r);
+    };
+  };
+  for (const [acao, extra] of [["VALIDATE_RESULT", { approved: true }], ["ADMIN_IMPUTAR_RESULTADO", { score1: 0, score2: 3 }]]) {
+    const { banco, motor } = await cenario("B");
+    fecharNaGravacao(banco);
+    const r = await comoAdmin(motor, acao, { circuitoId: CF, matchId: "pf", ...extra });
+    igual(r.status, 409, `${acao}: se a partida é processada entre a conferência e a gravação, a gravação é recusada (409)`);
+    igual(daPartida(banco)?.calculado, true, `${acao}: e a partida recém-processada NÃO é reaberta`);
+    igual(daPartida(banco)?.placar1, null, `${acao}: nem recebe placar`);
   }
 
   // ── 8. o Validar só aceita `approved: true` LITERAL ──
@@ -6049,6 +6080,24 @@ secao("A TERCEIRA PORTA DOS PONTOS DO NADA — aprovar justificativa de W.O. con
     igual(r.status, 409, "aprovar apontando OUTRA partida que não a do pedido é recusado");
     igual(banco.acha("partidas", x => x.id === "outra")?.wo_tipo, null, "e a outra partida fica sem W.O.");
     igual(daSol(banco)?.status, "pendente", "e o pedido continua pendente");
+  }
+
+  // ── 7b. dois toques ao mesmo tempo: o pedido é respondido UMA vez ──
+  {
+    const { banco, motor } = await cenarioW("B");
+    const original = banco.registro.push.bind(banco.registro);
+    let feito = false;
+    banco.registro.push = (r) => {
+      if (!feito && r.tabela === "solicitacoes_wo" && r.operacao === "update") {
+        feito = true; // a outra aba respondeu primeiro
+        banco.tabelas.solicitacoes_wo.find(x => x.id === "sw").status = "recusado";
+      }
+      return original(r);
+    };
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    igual(r.status, 409, "se outra aba responde o pedido entre a conferência e a gravação, esta resposta é recusada");
+    igual(daSol(banco)?.status, "recusado", "o pedido fica com a resposta que chegou primeiro");
+    igual(daPartidaW(banco)?.wo_tipo, null, "e a partida não recebe o W.O. de uma aprovação que não valeu");
   }
 
   // ── 8. pedido de OUTRO circuito ──

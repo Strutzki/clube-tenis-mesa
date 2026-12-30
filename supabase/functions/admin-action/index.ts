@@ -2118,6 +2118,7 @@ Deno.serve(async (req) => {
         const midRw = String(solRw.match_id || "");
         let faltR: string | null = null;
         let benefR: string | null = null;
+        let mtRwAntes: { wo_faltoso_id?: string | null } | null = null;
         if (aprovado) {
           const { data: mtRw, error: eMtRw } = await supabase.from("partidas")
             .select("circuito_id,atleta1_id,atleta2_id,calculado,wo_tipo,wo_faltoso_id").eq("id", midRw).maybeSingle();
@@ -2125,6 +2126,7 @@ Deno.serve(async (req) => {
           if (!mtRw || mtRw.circuito_id !== circuitoId) {
             return jsonResponse({ sucesso: false, erro: "A partida desta solicitação não é deste circuito." }, 409);
           }
+          mtRwAntes = mtRw;
           faltR = solRw.atleta_id || null;
           if (!faltR || (faltR !== mtRw.atleta1_id && faltR !== mtRw.atleta2_id)) {
             return jsonResponse({ sucesso: false, erro: "Quem pediu a justificativa não é um dos dois jogadores desta partida." }, 409);
@@ -2236,6 +2238,13 @@ Deno.serve(async (req) => {
           const { data: mWo } = await supabase.from("partidas").select("wo_faltoso_id").eq("id", matchId).maybeSingle();
           const faltouId = mWo?.wo_faltoso_id || null;
           if (faltouId) await recontarWoCulposos(circuitoId, faltouId);
+          // E o faltoso ANTERIOR, quando a aprovacao troca quem faltou (Supervisor de
+          // Regulamento, 30/12, medido): culposo/a_favor com F1 faltoso + aprovar o
+          // pedido de F2 deixava F1 com 1 W.O. injustificado numa partida que ele
+          // VENCEU -- e esse contador e o 2o desempate e a porta da suspensao do
+          // Cap. 07. O APLICAR_WO ja recontava o anterior; esta porta, nao.
+          const faltosoAntes = mtRwAntes?.wo_faltoso_id || null;
+          if (faltosoAntes && faltosoAntes !== faltouId) await recontarWoCulposos(circuitoId, faltosoAntes);
         }
         return jsonResponse({ sucesso: true });
       }

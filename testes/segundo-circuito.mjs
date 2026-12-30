@@ -6202,6 +6202,20 @@ secao("A TERCEIRA PORTA DOS PONTOS DO NADA — aprovar justificativa de W.O. con
     igual(noCircW(banco, W2)?.saldo_temp, 2, "processado: W2 com 2 pontos, uma vez só");
     igual(noCircW(banco, W1)?.saldo_temp, 1, "e W1 com 1 (justificado)");
   }
+  for (const tipo of ["culposo", "a_favor"]) {
+    // TROCA de faltoso pela aprovação (Supervisor de Regulamento, 30/12): W1 faltoso
+    // no W.O. aplicado, e o pedido aprovado é o de W2. W1 vira o VENCEDOR — e não
+    // pode ficar com 1 W.O. injustificado (2º desempate, porta da suspensão).
+    const { banco, motor } = await cenarioW("B", { sol: { atleta_id: W2, adversario_id: W1 } });
+    await comoAdmin(motor, "APLICAR_WO", { circuitoId: CW, matchId: "pw", tipo, faltosoId: W1, beneficiarioId: W2 });
+    igual(noCircW(banco, W1)?.wo_culposos_temporada ?? 0, 1, `[${tipo}] (cenário: o W.O. aplicado conta 1 injustificado para W1)`);
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    ok(r.corpo?.sucesso === true, `[${tipo}] aprovar o pedido do OUTRO atleta passa (troca o faltoso) — erro: ${JSON.stringify(r.corpo?.erro)}`);
+    igual(noCircW(banco, W1)?.wo_culposos_temporada ?? 0, 0, `[${tipo}] e o faltoso ANTERIOR (W1) volta a 0 W.O. injustificado — ele agora venceu`);
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CW, round: 1 });
+    igual(noCircW(banco, W1)?.wo_culposos_temporada ?? 0, 0, `[${tipo}] e continua 0 depois de processar`);
+    igual(noCircW(banco, W1)?.vitorias, 1, `[${tipo}] com a vitória`);
+  }
   {
     // O caminho legítimo continua: o organizador já registrou o justificado de W1,
     // e o pedido do PRÓPRIO W1 é aprovado (mesmo faltoso).

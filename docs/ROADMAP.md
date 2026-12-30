@@ -2847,6 +2847,11 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
       já na v70** — o `RESPONDER_WO` recusa (409) aprovar em partida com
       `duplo_culposo` ou com `justificado` de OUTRO faltoso. O que o regulamento
       deve dizer nesse caso continua aberto para o **vB-02**.
+    - **Sistema A, texto impreciso** (Guardião e Supervisor de Regulamento, 30/12):
+      culposo(F1) → "Justificado (anula)" ou aprovação → o pedido de F2 recebe 409
+      "já tem a justificativa do outro atleta", porque o `wo_faltoso_id` antigo fica
+      gravado; no A a partida está anulada e ninguém ganha. Nenhum ponto se move.
+      Conserto: valer as duas guardas novas só no B, ou trocar o texto no A.
     - Em B, aprovar pedido sobre partida **anulada** (`rejeitado`) grava `wo_tipo`
       sem efeito (o processamento ignora anuladas). Quase inalcançável desde que o
       "Recusar" do Validar saiu; registro.

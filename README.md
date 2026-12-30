@@ -52,7 +52,7 @@ no mesmo projeto.** São dois produtos dividindo um banco.
 
 | Função | No ar | O que faz |
 |---|---|---|
-| `admin-action` | **v69** (medido com `motor:listar` em 28/12/2026; a **v70** está no fonte, a publicar) | **O motor.** **48** ações do organizador — ver tabela abaixo. *(O defeito dos meses da v65, `meses_temporada`, foi resolvido em 07/11 — ver `CLAUDE.md`, Armadilhas.)* |
+| `admin-action` | **v70** (publicada e medida com `motor:listar` em 30/12/2026; corpo no ar idêntico ao fonte `afc361d`) | **O motor.** **48** ações do organizador — ver tabela abaixo. *(O defeito dos meses da v65, `meses_temporada`, foi resolvido em 07/11 — ver `CLAUDE.md`, Armadilhas.)* |
 | `athlete-action` | **v24** | O que o atleta faz: `ENVIAR_PLACAR`, `INSCREVER`, `RENOVAR`, `ATUALIZAR_PERFIL`, `SOLICITAR_WO`, `CANCELAR_WO`, `SALVAR_BIO_CRED`, `SOLICITAR_EXCLUSAO`, `ACEITAR_REGULAMENTO`. |
 | `login-atleta` | **v13** | Entrada e sessão: `LOGIN`, `LOGIN_ORGANIZADOR`, `DEFINIR_PIN`, `SESSAO`, `LOGOUT_SESSAO`, `PARTICIPAR` (entrar num 2º circuito), `PRECO`. |
 | `circuito-dados` | **v5** | Porteiro de leitura de um circuito. Aberto serve a qualquer um; privado exige provar vínculo (PIN ou token). Devolve só colunas de exibição. |

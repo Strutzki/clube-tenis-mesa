@@ -2721,9 +2721,9 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
     divergência se resolve só pelo "Imputar resultado". **1ª etapa (app), 28/12:**
     botão, caixa de motivo e função removidos; ajuda do cartão e do Imputar
     reescritas; rótulo da barra volta a "(validadas, W.O. ou anuladas)".
-    **2ª etapa (motor): FEITA NO FONTE em 28-29/12/2026** (`4d3a1db`, `0fcbaf3`,
-    `1d2d1df`; `admin-action` v69 → **v70**, a publicar com o de acordo — o app
-    já está no ar desde 28/12). O que estava pendente era: o `VALIDATE_RESULT` ainda ACEITA
+    ✅ **2ª etapa (motor): NO AR em 30/12/2026** — `admin-action` v69 → **v70**, do
+    fonte `afc361d` (corpo no ar conferido byte a byte), com o de acordo do Juliano;
+    o app já estava no ar desde 28/12. O que estava pendente era: o `VALIDATE_RESULT` ainda ACEITA
     `approved:false` — uma aba com o app velho ainda anularia. O motor passa a
     exigir mais ⇒ sobe DEPOIS do app. Os 3 cenários de `segundo-circuito.mjs` que
     usam `approved:false` para montar "placar recusado" passam a montar o estado

@@ -5,6 +5,32 @@ Formato: **data — o quê** (versão do edge/regulamento, notas).
 
 ---
 
+### 2026-12-30 — Motor v70: as portas dos pontos do nada fechadas (ROADMAP 1.3ab, 2ª etapa)
+
+**Motor só: `admin-action` v69 → v70**, do fonte `afc361d` (corpo baixado do ar e
+comparado byte a byte: idêntico). **App não muda. Nenhuma migração.** `motor:conferir`:
+9 funções, 0 divergências; `verify_jwt` false. De acordo do Juliano: "seguir", 30/12.
+Backup do que estava no ar: `docs/backups/motor-no-ar-2026-12-28/ar-admin-action-v69.ts`.
+
+- `VALIDATE_RESULT`: `approved:false` (o antigo Recusar) é recusado (400); `approved`
+  só vale o literal `true`. Validar e Imputar recusam partida processada, com W.O. ou
+  anulada (409), e gravam condicionalmente (`.eq calculado/rejeitado`, `.is wo_tipo null`).
+- `RESPONDER_WO` reescrito (a 3ª porta dos pontos do nada): pedido lido por circuito e
+  só pendente; partida do circuito; faltoso é um dos dois; beneficiário tirado da
+  PARTIDA; recusa aprovar partida processada, W.O. duplo ou justificado de outro
+  faltoso (decisão do Juliano, opção "b", 30/12); status gravado condicional e
+  DEVOLVIDO a pendente se a partida não pega; reconta também o faltoso anterior.
+- Bateria **18 seções / 2520 / 0**. Vereditos (8 duplas, cinco rodadas): Regulamento GO
+  (sup. APROVADO em `afc361d`), Segurança GO em `afc361d` (sup. APROVADO em `e4d01a6`),
+  Confiabilidade GO-c em `afc361d` (sup. APROVADO em `c19076c`), Admin (sup. APROVADO
+  em `6303ce3`, ordem das guardas corrigida em `a7776ca`), Jurídico GO, Atleta GO-c,
+  Visual GO (sups. APROVADO), Curador APROVADO.
+- Risco declarado: `.select` após `update` e `.is` no `update` só exercitados no banco
+  em memória — a 1ª validação/justificativa aprovada real é a confirmação.
+- Volta atrás: `cp docs/backups/motor-no-ar-2026-12-28/ar-admin-action-v69.ts
+  supabase/functions/admin-action/index.ts && npm run motor:publicar -- admin-action &&
+  npm run motor:conferir`, depois `git checkout -- supabase/functions/admin-action/index.ts`.
+
 ### 2026-12-28 — O "❌ Rejeitar" placar sai da tela (ROADMAP 1.3ab, 1ª etapa)
 
 **App só** (`ba21c22` + `56752b4` + `e852bd2` + `e8e5a62`). **Nenhuma Edge Function muda.**

@@ -13,6 +13,14 @@
 > a cópia original (mais abaixo, sob "2026-09-05 — Bootstrap da curadoria...")
 > é a que fica.
 
+## 2026-12-30 — v70 no ar: acervo acompanhou a subida
+
+Versões medidas com `motor:listar` em 30/12/2026: `admin-action` **v70** (corpo idêntico ao
+`afc361d`). README, ESTADO-DEV, índice da curadoria e ROADMAP 1.3ab atualizados; entrada no
+CHANGELOG. Contagem da bateria: 2520 / 18 seções. Achado da rodada: a contagem nos docs
+venceu **três vezes no mesmo dia** (2465 → 2481 → 2491 → 2510 → 2520) porque cada rodada de
+guardiões acrescentou testes — conte no fim, não no meio.
+
 ## 2026-10-12 — A onda da INSCRIÇÃO (piloto real do `bh2`), e o buraco de 13 dias no acervo
 
 **Árvore:** `HEAD 0cdb524` + 6 modificados + 2 migrações novas. **Os 8 hashes md5

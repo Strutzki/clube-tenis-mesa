@@ -243,6 +243,24 @@ sandbox que não compilava, e hoje seria trabalho perdido.
 
 ## Vereditos já emitidos (histórico)
 
+### 30/12/2026 — v70 do `admin-action` (ROADMAP 1.3ab, 2ª etapa), cinco rodadas, publicada de `afc361d`
+
+| Dupla | Veredito final | Supervisor |
+|---|---|---|
+| Regulamento | GO em `afc361d` (NO-GO-de-fato da 3ª porta escalado na 1ª rodada, fechado) | APROVADO em `afc361d` (após 3 REVISAR: 3ª porta, W.O. duplo/M10, faltoso anterior) |
+| Segurança | GO em `afc361d` (Alto N4 e Médio N1 fechados com asserção) | APROVADO em `e4d01a6` |
+| Confiabilidade | GO-com-condições (passo 0, smoke sem escrita) em `afc361d` | APROVADO em `c19076c` (corrida com compensação) |
+| Jurídico | GO em `5c68b0e` | APROVADO (pediu a devolução a pendente visível) |
+| Admin | GO-com-condições | APROVADO em `6303ce3` (ordem das guardas → `a7776ca`) |
+| Atleta | GO-com-condições (pendências do app no ROADMAP) | APROVADO |
+| Visual | GO | APROVADO |
+| Curador | APROVADO em `c19076c` (contagens atualizadas depois) | REVISAR leve → atendido |
+
+Lição: cada rodada de supervisor achou uma porta **vizinha** da que a rodada anterior fechou
+(corrida no status → circuito da partida → W.O. duplo → faltoso anterior). Quem fecha uma
+porta numa ação deve varrer **os estados anteriores da partida** (W.O. de cada tipo, anulada,
+processada) e **o circuito de cada id lido**, não só o caminho relatado.
+
 ### 29/09/2026 (noite) — QUATRO RODADAS de guardiões sobre a auditoria multi-circuito, **os dois NO-GO caíram**, commit `60ccc86`
 
 ⚠️ **Esta seção FECHA a rodada aberta que está abaixo, e a razão de ela existir é um achado

@@ -6176,6 +6176,18 @@ secao("A TERCEIRA PORTA DOS PONTOS DO NADA — aprovar justificativa de W.O. con
     ok(rr.corpo?.sucesso === true, "recusar o pedido continua possível");
   }
   {
+    // W.O. duplo JÁ PROCESSADO: a mensagem não pode mandar "desfazer o W.O. duplo"
+    // — o DESFAZER_WO recusa partida processada e o botão nem aparece. Vale a
+    // mensagem do processado (Supervisor Admin, 30/12).
+    const { motor } = await cenarioW("B");
+    await comoAdmin(motor, "APLICAR_WO", { circuitoId: CW, matchId: "pw", tipo: "duplo_culposo" });
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CW, round: 1 });
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    igual(r.status, 409, "W.O. duplo já processado: aprovar dá 409");
+    ok(/já foi processada/.test(r.corpo?.erro || "") && !/desfaça/.test(r.corpo?.erro || ""),
+      "e a mensagem é a do processado — não promete um 'desfazer' que não existe mais");
+  }
+  {
     // Os DOIS justificaram: a 1ª aprovação vale; a 2ª daria a vitória a quem faltou.
     const { banco, motor } = await cenarioW("B");
     banco.tabelas.solicitacoes_wo.push({ id: "sw2", circuito_id: CW, match_id: "pw", atleta_id: W2, adversario_id: W1, status: "pendente", justificativa: "viagem" });

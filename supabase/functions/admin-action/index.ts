@@ -2130,6 +2130,11 @@ Deno.serve(async (req) => {
             return jsonResponse({ sucesso: false, erro: "Quem pediu a justificativa não é um dos dois jogadores desta partida." }, 409);
           }
           benefR = (mtRw.atleta1_id === faltR) ? mtRw.atleta2_id : mtRw.atleta1_id;
+          if (mtRw.calculado) {
+            return jsonResponse({ sucesso: false, erro: "A rodada desta partida já foi processada, então aprovar contaria a partida de novo. Se a justificativa é válida, recuse escrevendo o motivo real (por exemplo, \"justificativa aceita, mas a rodada já tinha sido processada\") e avise o atleta pessoalmente. O app ainda não estorna o processamento." }, 409);
+          }
+          // (Depois da guarda do processado: numa partida ja processada, "desfaca o
+          // W.O. duplo" seria uma saida inexistente -- Supervisor Admin, 30/12.)
           // W.O. DUPLO + justificativa aprovada (Supervisor de Regulamento, 29/12/2026,
           // medido rodando o motor; decisao do Juliano em 30/12, opcao "b"): aprovar
           // aqui gravava `justificado` com o OUTRO faltoso como beneficiario -- quem
@@ -2142,10 +2147,7 @@ Deno.serve(async (req) => {
             return jsonResponse({ sucesso: false, erro: "Esta partida tem W.O. duplo (os dois faltaram). Aprovar a justificativa de um daria a vitória ao outro, que também faltou. O regulamento ainda não prevê este caso: recuse este pedido e, se quiser mudar o W.O. da partida, desfaça o W.O. duplo primeiro." }, 409);
           }
           if (mtRw.wo_tipo === "justificado" && mtRw.wo_faltoso_id && mtRw.wo_faltoso_id !== faltR) {
-            return jsonResponse({ sucesso: false, erro: "Esta partida já tem a justificativa do outro atleta aprovada. Aprovar esta também daria a vitória a quem faltou. O regulamento ainda não prevê este caso: recuse este pedido." }, 409);
-          }
-          if (mtRw.calculado) {
-            return jsonResponse({ sucesso: false, erro: "A rodada desta partida já foi processada, então aprovar contaria a partida de novo. Se a justificativa é válida, recuse escrevendo o motivo real (por exemplo, \"justificativa aceita, mas a rodada já tinha sido processada\") e avise o atleta pessoalmente. O app ainda não estorna o processamento." }, 409);
+            return jsonResponse({ sucesso: false, erro: "Esta partida já tem a justificativa do outro atleta aprovada. Aprovar esta também daria a vitória a quem também faltou. O regulamento ainda não prevê este caso: recuse este pedido." }, 409);
           }
         }
         const sistemaRw = await getSistema(circuitoId); // Fatia 5: no B, aprovado pontua (não anula)

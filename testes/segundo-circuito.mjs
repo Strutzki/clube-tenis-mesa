@@ -6154,6 +6154,51 @@ secao("A TERCEIRA PORTA DOS PONTOS DO NADA — aprovar justificativa de W.O. con
     igual(daSol(banco)?.status, "pendente", "e o pedido fica pendente, para ele responder");
   }
 
+  // ── 7d. W.O. DUPLO + justificativa aprovada: quem também faltou NÃO ganha ──
+  // Supervisor de Regulamento, 29/12/2026, medido rodando o motor; o Juliano
+  // escolheu fechar nesta subida (30/12, opção "b"). Antes: aprovar a
+  // justificativa de um dos dois dava 2 pontos e 1 vitória ao OUTRO faltoso.
+  {
+    const { banco, motor } = await cenarioW("B");
+    const rw = await comoAdmin(motor, "APLICAR_WO", { circuitoId: CW, matchId: "pw", tipo: "duplo_culposo" });
+    ok(rw.corpo?.sucesso === true, `(cenário: W.O. duplo registrado — erro: ${JSON.stringify(rw.corpo?.erro)})`);
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    igual(r.status, 409, "aprovar a justificativa de um dos dois num W.O. DUPLO é recusado com 409");
+    ok(/W\.O\. duplo/.test(r.corpo?.erro || "") && /desfaça o W\.O\. duplo/.test(r.corpo?.erro || ""),
+      "e a mensagem diz o porquê e o caminho (desfazer o duplo primeiro)");
+    igual(daSol(banco)?.status, "pendente", "o pedido continua pendente");
+    igual(daPartidaW(banco)?.wo_tipo, "duplo_culposo", "e a partida continua com o W.O. duplo");
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CW, round: 1 });
+    igual(noCircW(banco, W2)?.saldo_temp ?? 0, 0, "processado: o outro faltoso fica com 0 pontos (antes do conserto: 2)");
+    igual(noCircW(banco, W2)?.vitorias ?? 0, 0, "e nenhuma vitória (antes: 1)");
+    igual(noCircW(banco, W1)?.saldo_temp ?? 0, 0, "e quem pediu a justificativa também fica com 0");
+    const rr = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", aprovado: false, motivoRecusa: "W.O. duplo" });
+    ok(rr.corpo?.sucesso === true, "recusar o pedido continua possível");
+  }
+  {
+    // Os DOIS justificaram: a 1ª aprovação vale; a 2ª daria a vitória a quem faltou.
+    const { banco, motor } = await cenarioW("B");
+    banco.tabelas.solicitacoes_wo.push({ id: "sw2", circuito_id: CW, match_id: "pw", atleta_id: W2, adversario_id: W1, status: "pendente", justificativa: "viagem" });
+    const r1 = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    ok(r1.corpo?.sucesso === true, "a 1ª justificativa (de W1) é aprovada normalmente");
+    const r2 = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw2", matchId: "pw", aprovado: true });
+    igual(r2.status, 409, "a 2ª, do OUTRO atleta, na mesma partida, é recusada com 409");
+    ok(/justificativa do outro atleta/.test(r2.corpo?.erro || ""), "e a mensagem explica");
+    igual(banco.acha("solicitacoes_wo", x => x.id === "sw2")?.status, "pendente", "o 2º pedido fica pendente");
+    igual(daPartidaW(banco)?.wo_faltoso_id, W1, "e a partida segue com W1 como faltoso (não vira W2)");
+    await comoAdmin(motor, "PROCESSAR_RODADA", { circuitoId: CW, round: 1 });
+    igual(noCircW(banco, W2)?.saldo_temp, 2, "processado: W2 com 2 pontos, uma vez só");
+    igual(noCircW(banco, W1)?.saldo_temp, 1, "e W1 com 1 (justificado)");
+  }
+  {
+    // O caminho legítimo continua: o organizador já registrou o justificado de W1,
+    // e o pedido do PRÓPRIO W1 é aprovado (mesmo faltoso).
+    const { banco, motor } = await cenarioW("B");
+    await comoAdmin(motor, "APLICAR_WO", { circuitoId: CW, matchId: "pw", tipo: "justificado", faltosoId: W1, beneficiarioId: W2 });
+    const r = await comoAdmin(motor, "RESPONDER_WO", { circuitoId: CW, id: "sw", matchId: "pw", aprovado: true });
+    ok(r.corpo?.sucesso === true, `aprovar o pedido do MESMO faltoso de um justificado já registrado continua passando (erro: ${JSON.stringify(r.corpo?.erro)})`);
+  }
+
   // ── 8. pedido de OUTRO circuito ──
   {
     const { banco, motor } = await cenarioW("B");

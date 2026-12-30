@@ -2120,7 +2120,7 @@ Deno.serve(async (req) => {
         let benefR: string | null = null;
         if (aprovado) {
           const { data: mtRw, error: eMtRw } = await supabase.from("partidas")
-            .select("circuito_id,atleta1_id,atleta2_id,calculado").eq("id", midRw).maybeSingle();
+            .select("circuito_id,atleta1_id,atleta2_id,calculado,wo_tipo,wo_faltoso_id").eq("id", midRw).maybeSingle();
           if (eMtRw) throw eMtRw;
           if (!mtRw || mtRw.circuito_id !== circuitoId) {
             return jsonResponse({ sucesso: false, erro: "A partida desta solicitação não é deste circuito." }, 409);
@@ -2130,6 +2130,20 @@ Deno.serve(async (req) => {
             return jsonResponse({ sucesso: false, erro: "Quem pediu a justificativa não é um dos dois jogadores desta partida." }, 409);
           }
           benefR = (mtRw.atleta1_id === faltR) ? mtRw.atleta2_id : mtRw.atleta1_id;
+          // W.O. DUPLO + justificativa aprovada (Supervisor de Regulamento, 29/12/2026,
+          // medido rodando o motor; decisao do Juliano em 30/12, opcao "b"): aprovar
+          // aqui gravava `justificado` com o OUTRO faltoso como beneficiario -- quem
+          // tambem faltou saia com 2 pontos e 1 vitoria, e o injustificado dele sumia
+          // da recontagem. O mesmo vale para a partida que ja tem `justificado` com o
+          // OUTRO atleta como faltoso (os dois justificaram: familia do ROADMAP 1.3h).
+          // O vB-01 nao tem a linha "os dois faltaram, um justificou" (Cap. 07) e esta
+          // congelado (regra 7): ate o vB-02 decidir, o motor RECUSA em vez de inventar.
+          if (mtRw.wo_tipo === "duplo_culposo") {
+            return jsonResponse({ sucesso: false, erro: "Esta partida tem W.O. duplo (os dois faltaram). Aprovar a justificativa de um daria a vitória ao outro, que também faltou. O regulamento ainda não prevê este caso: recuse este pedido e, se quiser mudar o W.O. da partida, desfaça o W.O. duplo primeiro." }, 409);
+          }
+          if (mtRw.wo_tipo === "justificado" && mtRw.wo_faltoso_id && mtRw.wo_faltoso_id !== faltR) {
+            return jsonResponse({ sucesso: false, erro: "Esta partida já tem a justificativa do outro atleta aprovada. Aprovar esta também daria a vitória a quem faltou. O regulamento ainda não prevê este caso: recuse este pedido." }, 409);
+          }
           if (mtRw.calculado) {
             return jsonResponse({ sucesso: false, erro: "A rodada desta partida já foi processada, então aprovar contaria a partida de novo. Se a justificativa é válida, recuse escrevendo o motivo real (por exemplo, \"justificativa aceita, mas a rodada já tinha sido processada\") e avise o atleta pessoalmente. O app ainda não estorna o processamento." }, 409);
           }

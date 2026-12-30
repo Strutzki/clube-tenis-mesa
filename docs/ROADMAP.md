@@ -2843,7 +2843,10 @@ Os itens abaixo são o que o piloto abriu. Numeração **1.x**, livre de colisã
       barato: o `RESPONDER_WO` recusar aprovar quando a partida já tem
       `duplo_culposo`, ou `justificado` com o outro atleta como faltoso. E o
       **vB-01 não tem a linha** "os dois faltaram, um justificou" no Cap. 07 —
-      ela vai no **vB-02** (regra 7). **Decisão do Juliano.**
+      ela vai no **vB-02** (regra 7). ✅ **Decisão do Juliano em 30/12/2026: fechar
+      já na v70** — o `RESPONDER_WO` recusa (409) aprovar em partida com
+      `duplo_culposo` ou com `justificado` de OUTRO faltoso. O que o regulamento
+      deve dizer nesse caso continua aberto para o **vB-02**.
     - Em B, aprovar pedido sobre partida **anulada** (`rejeitado`) grava `wo_tipo`
       sem efeito (o processamento ignora anuladas). Quase inalcançável desde que o
       "Recusar" do Validar saiu; registro.

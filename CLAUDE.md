@@ -78,15 +78,15 @@ Claude. Explique termos técnicos na primeira vez que aparecerem.
 npm run teste
 ```
 
-Hoje são **2491 asserções** (conferido ao vivo em 29/12/2026, somando as **18
+Hoje são **2508 asserções** (conferido ao vivo em 29/12/2026, somando as **18
 seções** que a bateria imprime, na 4ª rodada da v70; saída 0).
-**Não cite este número de memória.** Ele mudou em **dezoito** ondas seguidas, e o
+**Não cite este número de memória.** Ele mudou em **dezenove** ondas seguidas, e o
 histórico desta linha é o argumento: dizia **1011**, virou **1149** na auditoria
 multi-circuito de 29/09, **envelheceu em poucas horas** para **1357** nas quatro
 rodadas de guardiões daquela noite — e **ficou treze dias parado em 1357** enquanto
 a onda do piloto real a levava a **1930**
 (1149 → 1192 → 1196 → 1220 → 1240 → 1320 → 1345 → 1357 → 1791 → 1807 → 1814 →
-1839 → 1854 → 1930 → 2296 → 2312 → 2315 → 2361 → 2465 → 2491 — e o 1930 ficou parado aqui dez semanas). Rode `npm run teste` e **some as seções**; não copie daqui.
+1839 → 1854 → 1930 → 2296 → 2312 → 2315 → 2361 → 2465 → 2491 → 2508 — e o 1930 ficou parado aqui dez semanas). Rode `npm run teste` e **some as seções**; não copie daqui.
 **E o número de SEÇÕES também mudou** — eram 13, são 18: quem somar "as 13 seções"
 hoje perde 220 asserções (as quatro de `ataques*.mjs` e a de `backup.mjs`).
 O `atualizar.sh` roda isso antes de publicar e se recusa a subir com teste
